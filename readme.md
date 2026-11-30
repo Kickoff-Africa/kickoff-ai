@@ -1,10 +1,10 @@
 # KickoffAI
 
-Internal AI chat backend for Kickoff Africa — a private, org-only alternative to ChatGPT powered by Ollama.
+Internal AI chat backend for Kickoff Africa — a private, org-only Claude-powered assistant.
 
 ## Overview
 
-KickoffAI gives every Kickoff Africa team member access to Ollama-powered chat within a governed, auditable system. Org members authenticate via magic link, consume AI within a metered time window, and can request extensions from admins. All conversations and usage are tracked and visible to administrators.
+KickoffAI gives every Kickoff Africa team member access to Claude-powered chat within a governed, auditable system. Org members authenticate via magic link, consume AI within a metered time window, and can request extensions from admins. All conversations and usage are tracked and visible to administrators.
 
 ## Features
 
@@ -25,7 +25,7 @@ KickoffAI gives every Kickoff Africa team member access to Ollama-powered chat w
 | Runtime | Node.js + TypeScript |
 | Framework | Express 5 |
 | Database | PostgreSQL |
-| AI | Ollama — chat on Ollama's cloud API, embeddings/vision self-hosted |
+| AI | Claude — chat and images; Ollama or llama.cpp — knowledge-base embeddings |
 | Auth | JWT (`jsonwebtoken`) + magic links |
 | Logging | pino + pino-http |
 | Docs | swagger-jsdoc + swagger-ui-express |
@@ -36,7 +36,7 @@ KickoffAI gives every Kickoff Africa team member access to Ollama-powered chat w
 
 - Node.js 18+
 - PostgreSQL 14+
-- An Ollama Cloud API key (for chat), and an Ollama server reachable over HTTP (for embeddings/vision, with the desired models pulled)
+- An Anthropic API key (for Claude chat and image support), and an Ollama or llama.cpp embedding server reachable over HTTP
 - SMTP credentials (or `NODE_ENV=development` to log magic links to console)
 
 ### Installation
@@ -68,11 +68,10 @@ SMTP_PASS=your-password
 SMTP_FROM=noreply@kickoff.africa
 APP_URL=http://localhost:3000
 ADMIN_EMAIL=work@kickoff.africa
-OLLAMA_CLOUD_BASE_URL=https://ollama.com
-OLLAMA_API_KEY=your-ollama-cloud-api-key
-OLLAMA_SIMPLE_MODEL=gpt-oss:120b-cloud
-OLLAMA_MODERATE_MODEL=gpt-oss:120b-cloud
-OLLAMA_COMPLEX_MODEL=gpt-oss:120b-cloud
+ANTHROPIC_API_KEY=your-anthropic-api-key
+CLAUDE_MODERATE_MODEL=claude-sonnet-4-5
+CLAUDE_SIMPLE_MODEL=claude-haiku-4-5
+CLAUDE_COMPLEX_MODEL=claude-opus-4-5
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_VISION_MODEL=gemma3:4b
 OLLAMA_EMBED_MODEL=nomic-embed-text
@@ -155,12 +154,12 @@ Interactive docs available at `http://localhost:3000/docs` when the server is ru
 
 ## Model Routing
 
-Every text message goes straight to the moderate model, run on Ollama's cloud API — there's no per-message classification step. Image attachments are currently disabled at the API level (see `POST /conversations/:id/messages`), but would route to the self-hosted vision model once re-enabled. Embeddings (knowledge base + web search cache) always run on the self-hosted box, since Ollama's cloud tier only offers chat models.
+Every text message goes straight to the configured Claude moderate model — there's no per-message classification step. Image attachments are sent to Claude in the Anthropic Messages API format. Embeddings for the knowledge base run through either Ollama or llama.cpp.
 
 | Use | Model | Where it runs |
 |-----|-------|----------------|
-| Chat messages | `OLLAMA_MODERATE_MODEL` | Ollama cloud |
-| Conversation title generation | `OLLAMA_SIMPLE_MODEL` | Ollama cloud |
+| Chat messages | `CLAUDE_MODERATE_MODEL` | Claude |
+| Conversation title generation | `CLAUDE_SIMPLE_MODEL` | Claude |
 | Image attachments (disabled) | `OLLAMA_VISION_MODEL` | Self-hosted |
 | Embeddings | `OLLAMA_EMBED_MODEL` | Self-hosted |
 
@@ -198,7 +197,8 @@ src/
 ├── services/
 │   ├── access.ts        # Access window logic (get/create/addUsage/extend)
 │   ├── llamacpp.ts      # llama.cpp backend (LLM_BACKEND=llamacpp)
-│   ├── ollama.ts        # Ollama API (cloud chat/title + self-hosted embed/vision)
+│   ├── claude.ts        # Anthropic Claude chat, titles, and image attachments
+│   ├── ollama.ts        # Ollama embedding backend
 │   ├── email.ts         # nodemailer magic link delivery
 │   └── token.ts         # Magic token generation + JWT sign/verify
 └── index.ts             # App bootstrap, router mounting, server start
@@ -220,18 +220,16 @@ src/
 | `SMTP_FROM` | No | `noreply@kickoff.africa` | Sender address |
 | `APP_URL` | No | `http://localhost:3000` | Public URL (used in magic link emails) |
 | `ADMIN_EMAIL` | Yes | — | Email address seeded as admin on startup |
-| `LLM_BACKEND` | No | `ollama` | `ollama` or `llamacpp` (llama.cpp `llama-server`, fully self-hosted) |
-| `LLAMACPP_BASE_URL` | No | `http://localhost:8080` | llama-server for chat and titles (only when `LLM_BACKEND=llamacpp`) |
+| `ANTHROPIC_API_KEY` | Yes | — | Anthropic API key used for Claude chat |
+| `CLAUDE_SIMPLE_MODEL` | No | `claude-haiku-4-5` | Claude model used for conversation titles |
+| `CLAUDE_MODERATE_MODEL` | No | `claude-sonnet-4-5` | Claude model used for normal chat |
+| `CLAUDE_COMPLEX_MODEL` | No | `claude-opus-4-5` | Claude model used for complex/image routing |
+| `LLM_BACKEND` | No | `ollama` | Embedding backend: `ollama` or `llamacpp` |
+| `LLAMACPP_BASE_URL` | No | `http://localhost:8080` | Legacy llama-server chat endpoint; Claude is now used for chat |
 | `LLAMACPP_EMBED_BASE_URL` | No | `http://localhost:8081` | llama-server started with `--embeddings` for the knowledge base |
-| `LLAMACPP_VISION_BASE_URL` | No | `LLAMACPP_BASE_URL` | llama-server with a `--mmproj` projector, for image attachments |
+| `LLAMACPP_VISION_BASE_URL` | No | `LLAMACPP_BASE_URL` | Reserved legacy llama-server vision endpoint |
 | `LLAMACPP_API_KEY` | No | — | Only if llama-server runs with `--api-key` |
-| `OLLAMA_CLOUD_BASE_URL` | No | `https://ollama.com` | Ollama cloud API base URL |
-| `OLLAMA_API_KEY` | Yes | — | Ollama Cloud API key |
-| `OLLAMA_SIMPLE_MODEL` | No | `gpt-oss:120b-cloud` | Cloud model used for conversation title generation |
-| `OLLAMA_MODERATE_MODEL` | No | `gpt-oss:120b-cloud` | Cloud model used for chat messages |
-| `OLLAMA_COMPLEX_MODEL` | No | `gpt-oss:120b-cloud` | Reserved for future complexity-based routing |
-| `OLLAMA_BASE_URL` | No | `http://203.161.52.27:11434` | Self-hosted Ollama server URL (embeddings + vision) |
-| `OLLAMA_VISION_MODEL` | No | `gemma3:4b` | Self-hosted model used when an image is attached (currently disabled) |
+| `OLLAMA_BASE_URL` | No | `http://203.161.52.27:11434` | Self-hosted Ollama server URL (embeddings) |
 | `OLLAMA_EMBED_MODEL` | No | `nomic-embed-text` | Self-hosted embedding model for the knowledge base and web search cache |
 | `LOG_LEVEL` | No | `info` | pino log level (`trace`, `debug`, `info`, `warn`, `error`, `fatal`) |
 | `NODE_ENV` | No | — | Set to `production` to enable JSON logs and SMTP delivery |
@@ -239,7 +237,7 @@ src/
 
 ## Fully self-hosted with llama.cpp
 
-Set `LLM_BACKEND=llamacpp` to run chat, titles and embeddings on `llama-server` (llama.cpp) instead of Ollama. Nothing leaves your server.
+Set `LLM_BACKEND=llamacpp` to run embeddings on `llama-server` (llama.cpp). Claude still handles chat and does not run locally.
 
 ```bash
 # chat model (4-bit GGUF; -c caps the context, -t = physical CPU cores)

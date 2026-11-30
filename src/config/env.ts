@@ -44,14 +44,9 @@ export const config = {
   cloudinaryCloudName: requireEnv("CLOUDINARY_CLOUD_NAME"),
   cloudinaryApiKey: requireEnv("CLOUDINARY_API_KEY"),
   cloudinaryApiSecret: requireEnv("CLOUDINARY_API_SECRET"),
-  // Ollama — chat generation and title generation run against Ollama's cloud
-  // API (ollama.com), not a self-hosted box: same request/response shape as
-  // self-hosted Ollama, just authenticated and remotely hosted. Embeddings
-  // and vision stay on the original self-hosted box below, since Ollama's
-  // cloud tier only offers chat models, no embedding or vision models.
-  // Which inference backend serves chat, titles and embeddings:
-  //   "ollama"   — Ollama (cloud or self-hosted), the original path
-  //   "llamacpp" — llama.cpp `llama-server`, fully self-hosted (OpenAI-style API)
+  // Embedding backend. Claude handles chat and titles independently.
+  //   "ollama"   — Ollama embeddings on the configured self-hosted server
+  //   "llamacpp" — llama.cpp embeddings through llama-server
   llmBackend: ((): "ollama" | "llamacpp" => {
     const v = optionalEnv("LLM_BACKEND", "ollama").toLowerCase();
     if (v !== "ollama" && v !== "llamacpp") {
@@ -164,6 +159,14 @@ export const config = {
   // though normal cloud chat is much faster — this is a safety net against a
   // true hang, not a bound on normal response time.
   ollamaChatTimeoutMs: parseInt(optionalEnv("OLLAMA_CHAT_TIMEOUT_MS", "600000"), 10),
+  // Anthropic Claude API. Claude handles normal chat, titles, and image
+  // attachments. Ollama remains available only for embedding the knowledge base.
+  anthropicApiKey: optionalEnv("ANTHROPIC_API_KEY", ""),
+  claudeSimpleModel: optionalEnv("CLAUDE_SIMPLE_MODEL", "claude-haiku-4-5"),
+  claudeModerateModel: optionalEnv("CLAUDE_MODERATE_MODEL", "claude-sonnet-4-5"),
+  claudeComplexModel: optionalEnv("CLAUDE_COMPLEX_MODEL", "claude-opus-4-5"),
+  claudeQuickTimeoutMs: parseInt(optionalEnv("CLAUDE_QUICK_TIMEOUT_MS", "30000"), 10),
+  claudeChatTimeoutMs: parseInt(optionalEnv("CLAUDE_CHAT_TIMEOUT_MS", "600000"), 10),
   // WhatsApp Cloud API (Meta). All optional so the server still boots without
   // it; the webhook replies 503 until verify token + access token + phone id
   // are set. appSecret enables X-Hub-Signature-256 verification.

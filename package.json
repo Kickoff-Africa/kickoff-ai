@@ -1,7 +1,7 @@
 {
   "name": "kickoff-ai",
   "version": "1.0.0",
-  "description": "Internal AI chat backend for Kickoff Africa — org-only ChatGPT alternative powered by Ollama.",
+  "description": "Internal AI chat backend for Kickoff Africa — org-only Claude-powered assistant.",
   "main": "index.js",
   "scripts": {
     "build": "tsc",

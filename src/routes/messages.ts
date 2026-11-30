@@ -5,7 +5,7 @@ import { query } from '../config/database';
 import { logger } from '../config/logger';
 import { optionalAuthenticate } from '../middleware/authenticate';
 import { checkAccess } from '../middleware/checkAccess';
-import { getModelForComplexity, chatStream, generateConversationTitle, OllamaUnavailableError } from '../services/ollama';
+import { getModelForComplexity, chatStream, generateConversationTitle, ClaudeUnavailableError } from '../services/claude';
 import { queryKnowledgeBase, formatKnowledgeBaseMatches } from '../services/knowledgeBase';
 import { registerGeneration, unregisterGeneration, cancelGeneration } from '../services/activeGenerations';
 import { processFile, buildMessageContent } from '../services/fileProcessor';
@@ -219,7 +219,7 @@ const upload = multer({
  *       | Condition | Model used |
  *       |-----------|-----------|
  *       | Image attached | `OLLAMA_VISION_MODEL` (self-hosted) |
- *       | No image | `OLLAMA_MODERATE_MODEL` (Ollama cloud) |
+ *       | No image | `CLAUDE_MODERATE_MODEL` (Claude) |
  *
  *       Every text message goes straight to the same model — there's no per-message complexity
  *       classification step (there used to be; it added an extra round trip to every message
@@ -778,10 +778,10 @@ messagesRouter.post(
       if ((err as NodeJS.ErrnoException).message?.includes('File too large')) {
         return res.status(400).json({ error: 'File too large. Maximum size is 20 MB.' });
       }
-      if (err instanceof OllamaUnavailableError) {
+      if (err instanceof ClaudeUnavailableError) {
         logger.error(
           { err: { message: err.message }, conversationId: activeConversationId, userId: req.user?.id },
-          'POST /conversations/:conversationId/messages: Ollama unavailable',
+          'POST /conversations/:conversationId/messages: Claude unavailable',
         );
         return res.status(503).json({ error: 'AI service is temporarily unavailable. Please try again shortly.' });
       }

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { config } from '../config/env';
 import { query } from '../config/database';
 import { logger } from '../config/logger';
-import { chatStream, getModelForComplexity } from './ollama';
+import { chatStream, getModelForComplexity } from './claude';
 import { queryKnowledgeBase, formatKnowledgeBaseMatches } from './knowledgeBase';
 import { addUsage } from './access';
 import { SYSTEM_PROMPT, KB_EMPTY_NOTICE, truncateHistory } from '../routes/messages';
