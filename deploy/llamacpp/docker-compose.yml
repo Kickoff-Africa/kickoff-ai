@@ -48,6 +48,7 @@ services:
       --embeddings
       --host 0.0.0.0 --port 8081
       -c 2048
+      -ub 1024
       -t 2
     volumes:
       - models:/models

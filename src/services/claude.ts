@@ -104,7 +104,6 @@ export async function generateConversationTitle(
       {
         model: config.claudeSimpleModel,
         max_tokens: 100,
-        temperature: 0.2,
         messages: [{
           role: "user",
           content:
@@ -155,7 +154,6 @@ export async function chatStream(
       {
         model,
         max_tokens: 4096,
-        temperature: 0.35,
         stream: true,
         system: payloadMessages.system || undefined,
         messages: payloadMessages.messages,

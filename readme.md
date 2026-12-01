@@ -244,7 +244,7 @@ Set `LLM_BACKEND=llamacpp` to run embeddings on `llama-server` (llama.cpp). Clau
 llama-server -m qwen2.5-3b-instruct-q4_k_m.gguf --host 0.0.0.0 --port 8080 -c 4096 -t 4
 
 # embeddings (a separate process)
-llama-server -m nomic-embed-text-v1.5.Q8_0.gguf --embeddings --port 8081
+llama-server -m nomic-embed-text-v1.5.Q8_0.gguf --embeddings --port 8081 -c 2048 -ub 1024
 ```
 
 A ready-made compose file that runs both servers and downloads the models on first start is in [deploy/llamacpp/docker-compose.yml](deploy/llamacpp/docker-compose.yml).
