@@ -162,9 +162,9 @@ export const config = {
   // Anthropic Claude API. Claude handles normal chat, titles, and image
   // attachments. Ollama remains available only for embedding the knowledge base.
   anthropicApiKey: optionalEnv("ANTHROPIC_API_KEY", ""),
-  claudeSimpleModel: optionalEnv("CLAUDE_SIMPLE_MODEL", "claude-haiku-4-5"),
-  claudeModerateModel: optionalEnv("CLAUDE_MODERATE_MODEL", "claude-sonnet-4-5"),
-  claudeComplexModel: optionalEnv("CLAUDE_COMPLEX_MODEL", "claude-opus-4-5"),
+  claudeSimpleModel: optionalEnv("CLAUDE_SIMPLE_MODEL", "claude-haiku-5-5"),
+  claudeModerateModel: optionalEnv("CLAUDE_MODERATE_MODEL", "claude-sonnet-5-5"),
+  claudeComplexModel: optionalEnv("CLAUDE_COMPLEX_MODEL", "claude-opus-5-5"),
   claudeQuickTimeoutMs: parseInt(optionalEnv("CLAUDE_QUICK_TIMEOUT_MS", "30000"), 10),
   claudeChatTimeoutMs: parseInt(optionalEnv("CLAUDE_CHAT_TIMEOUT_MS", "600000"), 10),
   // WhatsApp Cloud API (Meta). All optional so the server still boots without

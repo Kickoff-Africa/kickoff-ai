@@ -69,9 +69,9 @@ SMTP_FROM=noreply@kickoff.africa
 APP_URL=http://localhost:3000
 ADMIN_EMAIL=work@kickoff.africa
 ANTHROPIC_API_KEY=your-anthropic-api-key
-CLAUDE_MODERATE_MODEL=claude-sonnet-4-5
-CLAUDE_SIMPLE_MODEL=claude-haiku-4-5
-CLAUDE_COMPLEX_MODEL=claude-opus-4-5
+CLAUDE_MODERATE_MODEL=claude-sonnet-5-5
+CLAUDE_SIMPLE_MODEL=claude-haiku-5-5
+CLAUDE_COMPLEX_MODEL=claude-opus-5-5
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_VISION_MODEL=gemma3:4b
 OLLAMA_EMBED_MODEL=nomic-embed-text
@@ -221,9 +221,9 @@ src/
 | `APP_URL` | No | `http://localhost:3000` | Public URL (used in magic link emails) |
 | `ADMIN_EMAIL` | Yes | — | Email address seeded as admin on startup |
 | `ANTHROPIC_API_KEY` | Yes | — | Anthropic API key used for Claude chat |
-| `CLAUDE_SIMPLE_MODEL` | No | `claude-haiku-4-5` | Claude model used for conversation titles |
-| `CLAUDE_MODERATE_MODEL` | No | `claude-sonnet-4-5` | Claude model used for normal chat |
-| `CLAUDE_COMPLEX_MODEL` | No | `claude-opus-4-5` | Claude model used for complex/image routing |
+| `CLAUDE_SIMPLE_MODEL` | No | `claude-haiku-5-5` | Claude model used for conversation titles |
+| `CLAUDE_MODERATE_MODEL` | No | `claude-sonnet-5-5` | Claude model used for normal chat |
+| `CLAUDE_COMPLEX_MODEL` | No | `claude-opus-5-5` | Claude model used for complex/image routing |
 | `LLM_BACKEND` | No | `ollama` | Embedding backend: `ollama` or `llamacpp` |
 | `LLAMACPP_BASE_URL` | No | `http://localhost:8080` | Legacy llama-server chat endpoint; Claude is now used for chat |
 | `LLAMACPP_EMBED_BASE_URL` | No | `http://localhost:8081` | llama-server started with `--embeddings` for the knowledge base |
