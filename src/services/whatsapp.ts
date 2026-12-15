@@ -100,7 +100,7 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
   if (contactResult.rows.length === 0) {
     await sendWhatsAppText(
       msg.from,
-      "Hi! This number isn't registered for Scout AI yet. Please ask a Kickoff Africa admin to link your WhatsApp number.",
+      "Hi! This number isn't registered for FAAN Assist yet. Please ask a FAAN administrator to link your WhatsApp number.",
     );
     return;
   }

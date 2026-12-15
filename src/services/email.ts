@@ -8,7 +8,7 @@ const BRAND_BLUE = '#002369';
 // logo (the blue gradient mark and the pale wordmark) real contrast.
 const LOGO_BADGE_BG = '#0B0F19';
 
-// Scout AI wordmark, rasterized from the brand SVG (light-on-dark variant)
+// FAAN Assist wordmark, rasterized from the brand SVG (light-on-dark variant)
 // for reliable rendering across email clients — inline SVG support in email
 // is inconsistent (notably absent in desktop Outlook), so every image in
 // these templates is a base64 PNG rather than a mix of SVG and raster.
@@ -22,7 +22,7 @@ function buildMagicLinkEmail(magicLink: string, expiryMinutes: number): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your Scout AI Login Link</title>
+  <title>Your FAAN Assist Login Link</title>
 </head>
 <body style="margin:0;padding:0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;padding:40px 16px;">
@@ -36,7 +36,7 @@ function buildMagicLinkEmail(magicLink: string, expiryMinutes: number): string {
               <table cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="background-color:${LOGO_BADGE_BG};border-radius:12px;padding:12px 22px;">
-                    <img src="${LOGO_DATA_URI}" width="141" height="18" alt="Scout AI" style="display:block;border:0;" />
+                    <img src="${LOGO_DATA_URI}" width="141" height="18" alt="FAAN Assist" style="display:block;border:0;" />
                   </td>
                 </tr>
               </table>
@@ -72,7 +72,7 @@ function buildMagicLinkEmail(magicLink: string, expiryMinutes: number): string {
                       Your login link is ready
                     </h1>
                     <p style="margin:0 0 24px;font-size:15px;color:#6b7280;line-height:1.6;">
-                      Click the button below to sign in to Scout AI. No password needed.
+                      Click the button below to sign in to FAAN Assist. No password needed.
                     </p>
 
                     <!-- CTA button -->
@@ -81,7 +81,7 @@ function buildMagicLinkEmail(magicLink: string, expiryMinutes: number): string {
                         <td style="background-color:${BRAND_BLUE};border-radius:10px;">
                           <a href="${magicLink}"
                              style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;letter-spacing:0.2px;">
-                            Sign in to Scout AI →
+                            Sign in to FAAN Assist →
                           </a>
                         </td>
                       </tr>
@@ -118,7 +118,7 @@ function buildMagicLinkEmail(magicLink: string, expiryMinutes: number): string {
                 If you didn't request this link, you can safely ignore this email.
               </p>
               <p style="margin:0;font-size:12px;color:#9ca3af;">
-                © ${new Date().getFullYear()} Kickoff Africa · Internal AI Platform
+                © ${new Date().getFullYear()} Federal Airports Authority of Nigeria
               </p>
             </td>
           </tr>
@@ -142,7 +142,7 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your Scout AI Admin Code</title>
+  <title>Your FAAN Assist Admin Code</title>
 </head>
 <body style="margin:0;padding:0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;padding:40px 16px;">
@@ -156,7 +156,7 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
               <table cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="background-color:${LOGO_BADGE_BG};border-radius:12px;padding:12px 22px;">
-                    <img src="${LOGO_DATA_URI}" width="141" height="18" alt="Scout AI" style="display:block;border:0;" />
+                    <img src="${LOGO_DATA_URI}" width="141" height="18" alt="FAAN Assist" style="display:block;border:0;" />
                   </td>
                 </tr>
               </table>
@@ -192,7 +192,7 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
                       Admin login code
                     </h1>
                     <p style="margin:0 0 28px;font-size:15px;color:#6b7280;line-height:1.6;">
-                      Enter this code in the Scout AI admin login screen.
+                      Enter this code in the FAAN Assist admin login screen.
                     </p>
 
                     <!-- OTP digits -->
@@ -228,7 +228,7 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
           <tr>
             <td style="padding:24px 0 0;text-align:center;">
               <p style="margin:0;font-size:12px;color:#9ca3af;">
-                © ${new Date().getFullYear()} Kickoff Africa · Internal AI Platform
+                © ${new Date().getFullYear()} Federal Airports Authority of Nigeria
               </p>
             </td>
           </tr>
@@ -257,7 +257,7 @@ export async function sendOTPEmail(to: string, code: string): Promise<void> {
     body: JSON.stringify({
       from: config.emailFrom,
       to,
-      subject: 'Your Scout AI Admin Login Code',
+      subject: 'Your FAAN Assist Admin Login Code',
       html,
     }),
   });
@@ -290,7 +290,7 @@ export async function sendMagicLinkEmail(to: string, token: string): Promise<voi
     body: JSON.stringify({
       from: config.emailFrom,
       to,
-      subject: 'Your Scout AI Login Link',
+      subject: 'Your FAAN Assist Login Link',
       html,
     }),
   });
