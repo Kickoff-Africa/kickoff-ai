@@ -10,8 +10,11 @@ import { logger } from "../config/logger";
 import { getRawChromaCollection } from "./chroma";
 import { embed } from "./ollama";
 
-const CHUNK_SIZE = 1200; // characters
-const CHUNK_OVERLAP = 150;
+// Keep chunks conservative for embedding servers whose physical batch limit
+// is measured in tokens rather than characters. A 1200-character chunk can
+// exceed a 512-token batch even when the character limit appears reasonable.
+const CHUNK_SIZE = 800;
+const CHUNK_OVERLAP = 100;
 
 // nomic-embed-text (the default embed model) is trained on task-prefixed
 // inputs and retrieves poorly without them — a genuinely relevant
