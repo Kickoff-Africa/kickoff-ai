@@ -1,0 +1,787 @@
+--- Page 1 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  1 
+ 
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA 
+CONSOLIDATED FAQ HANDBOOK 
+Business Portal • Applicant Requirements • ACHRAMS • GoCashless • vPASS 
+Unified question-and-answer format for public information and stakeholder use 
+ 
+About this handbook 
+This handbook brings together five FAAN FAQ and applicant-guidance documents. The subject areas remain separate, but 
+questions, answers, headings, terminology and formatting have been standardised for easier navigation. 
+The applicant-requirements source is a requirements and Business Portal configuration specification rather than a 
+conventional FAQ. Its content has therefore been reorganised into applicant questions and category -specific checklists 
+without changing the underlying requirements. 
+Important: Some Business Portal answers describe proposed or conditional functionality. They must be checked against 
+approved FAAN business processes and the live portal configuration before publication. References to conditional 
+functionality have been retained as conditional and should not be read as confirmation that a feature is currently available. 
+Contents 
+1. New Applicant Eligibility and Business Requirements 
+2. FAAN Business Portal – Concessionaire FAQs 
+3. ACHRAMS – Airport Car Hire Rank Management System 
+4. FAAN GoCashless Card and Payments 
+5. vPASS – Passenger Identity Verification
+
+--- Page 2 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  2 
+1. New Applicant Eligibility and Business Requirements 
+This section summarises the baseline information and evidence required from businesses seeking approval to provide 
+selected services at FAAN airports. Requirements are triggered by the applicant’s selected business category, sub-category 
+and business interest. 
+1.1 What is the purpose of the applicant requirements? 
+They establish a consistent baseline of eligibility, technical, operational, safety and service standards for applicants 
+seeking approval to provide specified business activities at FAAN airports. 
+1.2 What information must I provide when applying? 
+Applicants should provide the registered business name; business category (Aeronautic or Non-Aeronautic); sub-
+category and business interest(s); registered and operational addresses; contact person and designation; telephone 
+number and email address; proposed airport(s) and location or facility; nature and scope of the proposed business; 
+proposed investment and brief breakdown; and proposed commencement or implementation period. The application 
+date is system-generated or recorded on submission. 
+1.3 What documents are required from every applicant? 
+The following general documents apply irrespective of business category or selected business interest. Each general 
+document should be uploaded once; the portal should request only additional business-specific evidence in the 
+relevant section. 
+General applicant documents 
+Requirement Portal treatment / note 
+Certificate of Incorporation / CAC registration 
+document Mandatory 
+Current CAC Status Report or equivalent current 
+corporate particulars Mandatory 
+Valid Tax Clearance Certificate(s) or applicable 
+evidence of tax compliance Mandatory 
+Company profile, including organisational structure 
+and principal business activities Mandatory 
+Current list of directors and shareholders, including 
+shareholding structure Conditional 
+Audited financial statements for the last three (3) 
+years, where applicable Conditional 
+Bank reference letter Mandatory 
+Evidence of relevant industry or business experience, 
+including project references Mandatory 
+Business proposal describing the proposed service, 
+market, operating model and expected outcomes Mandatory 
+Operational plan covering proposed activities, 
+resources, staffing and service delivery Mandatory 
+Evidence of financial capacity and proposed 
+investment, including funding sources and investment 
+breakdown 
+Mandatory 
+ 
+1.4 Are there additional requirements for specific business activities? 
+Yes. Additional evidence depends on the selected business interest and the nature of the proposed service. The relevant 
+checklists below set out the business-specific requirements in the source document.
+
+--- Page 3 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  3 
+Non-Aeronautic business requirements 
+Ground transportation 
+1.5 What common requirements apply to ground transportation businesses? 
+Ground transportation covers passenger and vehicle transportation services provided within or in connection with 
+FAAN airport facilities. Applicants must provide valid transport operating permits; passenger or third-party liability 
+cover; vehicle inspection and maintenance programmes; emergency and incident response procedures; and details of 
+routes, approved pick-up, drop-off and staging locations, operating hours, dispatch and traffic-management 
+arrangements. 
+Car hire services 
+Requirement Portal treatment / note 
+Fleet schedule and vehicle specifications Mandatory 
+Driver licences and personnel records Mandatory 
+Evidence of vehicle ownership or lease arrangements Conditional 
+Fleet schedule indicating vehicle types, numbers and 
+conditions Mandatory 
+Valid vehicle registration, roadworthiness and 
+insurance documents Mandatory 
+Fleet maintenance plan Required; portal treatment to be confirmed 
+ 
+1.6 What additional requirements apply to VIP car hire services? 
+VIP car hire covers premium vehicle rental and/or chauffeur-driven services for VIP and other authorised airport 
+users. Applicants should provide a fleet schedule and vehicle specifications; chauffeur profiles, experience, vetting and 
+customer-service/protocol training records; meet-and-greet, advance-booking and flight-monitoring arrangements; 
+service-continuity and contingency arrangements for vehicle or chauffeur unavailability; confidentiality and protection 
+arrangements for VIP passenger information; valid vehicle registration, roadworthiness and insurance documents; and 
+a fleet maintenance plan. 
+1.7 What additional requirements apply to e-hailing services? 
+E-hailing is a digital platform connecting passengers with registered drivers for on-demand trips. Applicants should 
+provide evidence of ownership, licence or authority to operate the platform; technical descriptions of passenger and 
+driver applications and their registration and verification workflows; trip allocation, GPS tracking, fare calculation, 
+digital payment and trip-record functionality; emergency assistance, trip-sharing, complaint handling and incident-
+escalation features; cybersecurity, user-access and data-protection controls; booking, dispatch, tracking and payment 
+system descriptions where relevant; and proposed operating arrangements for FAAN-approved pick-up, drop-off and 
+staging locations. 
+1.8 What additional requirements apply to Smart Ride Hub operators? 
+Smart Ride Hub covers electric and compressed natural gas (CNG) vehicles for hire by airport passengers and other 
+eligible users, on a self-drive or chauffeur-driven basis, subject to the approved operating model. Applicants should 
+provide a schedule of proposed electric vehicles, including make, model, year, battery capacity, driving range and 
+passenger capacity; evidence of ownership, lease or lawful access to the EV fleet; charging infrastructure and 
+arrangements; battery maintenance, servicing and replacement arrangements; driver training and competence 
+requirements where chauffeur-driven services are offered; EV-specific safety and emergency-response procedures; and 
+environmental and operational sustainability information. 
+1.9 What additional requirements apply to airport shuttle services? 
+Airport shuttle services provide scheduled or demand-responsive shared passenger transportation to, from or between 
+approved airport locations. Applicants should provide proposed routes, stops, operating timetable, service frequency 
+and expected passenger waiting time; a bus or shuttle fleet schedule, passenger capacity and accessibility provisions,
+
+--- Page 4 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  4 
+including arrangements for passengers with reduced mobility; valid vehicle registration, roadworthiness and insurance 
+documents; driver licences and personnel records; and a fleet maintenance plan. 
+Access gate 
+1.10 What requirements apply to access-gate businesses? 
+Access-gate services and infrastructure cover the control, management and automation of vehicular access into and out 
+of designated airport areas. Common project requirements include a detailed bill of quantities, cost breakdown, 
+material specifications and project implementation schedule, together with a quality assurance/quality control plan, 
+site supervision and inspection/testing procedures. 
+1.11 What additional requirements apply to automated tolling systems? 
+Applicants should provide the system architecture, transaction workflow and proposed integration with FAAN-
+approved systems; an equipment schedule and technical specifications for barriers, readers, cameras, sensors, kiosks 
+and associated devices as applicable; power, connectivity, communications, CCTV and physical-security requirements; 
+traffic-management, business-continuity, maintenance and service-support arrangements; cybersecurity, user-access, 
+audit-trail, data-backup and recovery arrangements; and revenue-capture, transaction-reporting, reconciliation and 
+exception-management arrangements. 
+1.12 What additional requirements apply to access-gate infrastructure remodelling? 
+Applicants should provide a site survey and proposed layout showing lanes, traffic flow, queuing, pedestrian interfaces 
+and equipment locations; project-specific health, safety and environment (HSE), traffic-diversion and environmental 
+controls; the scope of civil, structural, electrical, drainage, road, barrier and pedestrian works, as applicable; and traffic-
+diversion and temporary-access arrangements during construction. 
+Car park 
+1.13 What common requirements apply to car-park businesses? 
+Car-park services cover the management, automation, upgrading or redevelopment of designated airport parking 
+facilities. Applicants should provide a parking-management and traffic-circulation plan, including peak-period 
+arrangements; a detailed bill of quantities, specifications, project cost and implementation schedule; and quality-
+assurance, supervision, testing, defects-liability and maintenance arrangements. 
+1.14 What additional requirements apply to automated parking systems? 
+Applicants should provide system architecture and specifications for barriers, ticketing, automatic number -plate 
+recognition (ANPR), radio-frequency identification (RFID), sensors, kiosks and payment devices, as applicable. They 
+should also describe vehicle entry and exit validation, occupancy monitoring and parking-duration calculation 
+workflows. 
+1.15 What additional requirements apply to car-park remodelling? 
+Applicants should provide a site survey and proposed layout showing lanes, traffic flow, queuing, pedestrian interfaces 
+and equipment locations; project-specific HSE, traffic-diversion and environmental controls; the scope of resurfacing, 
+pavement, markings, signage, drainage, lighting, walkways, ramps and accessible parking spaces; a construction 
+methodology and traffic-diversion, HSE and environmental-management plan; and proposed shelters, security 
+installations, electrical works and fire/emergency facilities, as applicable. 
+1.16 What requirements apply to towing services? 
+Towing services cover the recovery, removal or relocation of road vehicles within designated airport areas or other 
+locations approved by FAAN. Applicants should provide a schedule of towing/recovery vehicles and equipment, 
+including type, capacity, lifting/recovery capability and intended use; evidence of ownership, lease or lawful access to 
+each unit; vehicle registration, roadworthiness and applicable motor/equipment insurance; operator and driver licence 
+details, competence records and relevant training; equipment inspection, load-rating and preventive-maintenance 
+records; operating procedures for dispatch, scene assessment, vehicle securing, lifting and safe recovery; risk 
+assessments, traffic-safety and emergency-response procedures; appropriate public-liability, vehicle-custody and other 
+insurance; and vehicle-condition inspection, photographic evidence, authorisation and chain-of-custody records.
+
+--- Page 5 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  5 
+1.17 What requirements apply to porterage services? 
+Porterage covers passenger assistance involving the movement, handling or management of luggage and passenger 
+trolleys/carts within approved airport areas. Applicants should describe the proposed porterage service model, service 
+locations, coverage and operating hours. For staff-assisted porter services, applicants should provide staffing levels, 
+deployment and supervision arrangements, staff identification/uniform design, training for safe luggage handling and 
+customer care, security awareness and handling fragile/oversized items; trolley/cart or equipment schedules, 
+including quantity, design, capacity, durability and ownership/lease status; equipment inspection, cleaning, 
+maintenance and replacement arrangements; safety, insurance, incident-reporting, lost/damaged luggage and 
+customer-complaint procedures; proposed charges/payment arrangements; and complaint-escalation and disciplinary 
+procedures. 
+1.18 What additional requirements apply to automated trolley and cart systems? 
+Applicants should provide system architecture and proposed trolley/cart quantities, specifications and deployment 
+locations; tracking/retrieval technology such as RFID, GPS, Bluetooth or IoT sensors; trolley distribution, repositioning, 
+shortage-alert and availability-monitoring workflows; storage/parking arrangements, passenger instructions and 
+accessibility considerations; maintenance, charging where applicable, uptime, technical support and replacement 
+arrangements; a management dashboard, utilisation reports and lost/damaged trolley procedures; and the proposed 
+free or chargeable service model and any required payment functionality. 
+1.19 What requirements apply to lounge management? 
+Lounge management covers designated airport lounges providing hospitality, waiting, reception and related passenger 
+services. Applicants should provide the proposed lounge concept, layout, capacity, interior design and service areas; a 
+facility/equipment schedule, including furniture, communications, business facilities and passenger amenities; 
+hospitality training, customer-service standards and supervision arrangements; housekeeping, cleaning, maintenance, 
+security and emergency procedures; and food and beverage handling arrangements and applicable food/public-health 
+approvals where catering is proposed. 
+1.20 What additional requirements apply to VIP lounge management? 
+Applicants should provide the proposed VIP service package, eligibility/access criteria and guest-admission controls, 
+together with premium service standards, feedback measurement and service-recovery arrangements. 
+1.21 What additional requirements apply to protocol lounge management? 
+Applicants should provide proposed protocol reception, private waiting, meeting and communication facilities, 
+together with guest eligibility, invitation/authorisation, access-control and delegation-management procedures. 
+Aeronautic business requirements 
+1.22 What regulatory requirement applies to ground handling services? 
+Ground handling activities are subject to the applicable Nigerian aviation regulatory framework. The applicant must 
+hold the NCAA certificate, licence or approval required for the precise activity before commencing operations. A 
+pending application may be recorded for prequalification only if FAAN’s approved process permits it; it must not be 
+treated as authority to operate. 
+1.22A What common requirements apply to ground handling services? 
+Applicants should provide the NCAA ground-handling certificate, licence or approval applicable to the proposed scope, 
+where required; airline appointment letters, contracts, letters of intent or other evidence of intended service 
+engagement, where available; a Ground Handling Operations Manual or relevant service operating procedures; Safety 
+Management System documentation, including hazard identification, risk assessment and occurrence reporting; 
+aviation-security procedures and airside access-control arrangements applicable to the service; a Ground Support 
+Equipment (GSE) inventory showing type, quantity, ownership/lease status and maintenance condition; a staff 
+competence matrix, role-specific training and airside driving/operating authorisations; aviation, public and employer 
+liability insurance appropriate to the proposed activities; emergency response, quality assurance, internal audit and 
+service-performance monitoring procedures; and environmental controls for waste, spills, emissions and noise 
+relevant to the proposed operation.
+
+--- Page 6 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  6 
+1.23 What requirements apply to passenger handling services? 
+Applicants should provide passenger-handling procedures/manuals covering check-in, boarding, transfers, disruptions 
+and irregular operations; descriptions of proposed check-in, departure-control, boarding and passenger-information 
+systems; procedures for travel-document checks, inadmissible passengers, unaccompanied minors and passengers 
+with reduced mobility; and queue-management, baggage-reconciliation coordination and passenger-complaint 
+procedures. 
+1.24 What requirements apply to baggage handling services? 
+The source requirements specify passenger-handling procedures/manuals covering check-in, boarding, transfers, 
+disruptions and irregular operations; descriptions of proposed check-in, departure-control, boarding and passenger-
+information systems; procedures for travel-document checks, inadmissible passengers, unaccompanied minors and 
+passengers with reduced mobility; and queue-management, baggage-reconciliation coordination and passenger-
+complaint procedures. 
+1.25 What requirements apply to ramp handling services? 
+Applicants should provide aircraft pushback and towing procedures where included in the proposed scope; load -
+control coordination, turnaround communications, Foreign Object Debris (FOD) prevention and aircraft -damage 
+prevention procedures; and airside-driving permits, equipment-operator authorisations and Ground Support 
+Equipment (GSE) maintenance records. 
+1.26 What requirements apply to cargo and mail handling services? 
+The source requirements specify passenger-handling procedures/manuals covering check-in, boarding, transfers, 
+disruptions and irregular operations; descriptions of proposed check-in, departure-control, boarding and passenger-
+information systems; procedures for travel-document checks, inadmissible passengers, unaccompanied minors and 
+passengers with reduced mobility; and queue-management, baggage-reconciliation coordination and passenger-
+complaint procedures. The applicable requirements should be confirmed for the precise cargo/mail scope. 
+1.27 What requirements apply to aircraft cleaning and cabin services? 
+Applicants should provide aircraft-cleaning procedures covering cabin, lavatory, waste and any proposed exterior-
+cleaning scope; cleaning-equipment schedules, aircraft-protection measures and wastewater/waste-disposal 
+procedures; and staff training, quality inspection and contamination-prevention procedures. 
+1.28 What requirements apply to in-flight catering services? 
+Applicants should provide applicable NAFDAC, public-health and food-premises approvals; kitchen/facility layout, 
+production capacity and food-preparation workflow; a food-safety management system, including Hazard Analysis and 
+Critical Control Points (HACCP)-based controls, sanitation and pest management; cold-chain controls, food traceability, 
+allergen management and special-meal handling procedures; catering-equipment and high-lift vehicle schedules, 
+including maintenance and hygiene controls; secure, time-controlled delivery procedures and airline 
+acceptance/quality-control arrangements; and food-contamination, product-recall, waste-management and product-
+liability procedures. 
+1.29 Are additional documents required for construction, automation or technology projects? 
+Yes, where relevant to the selected business interest. Construction/remodelling proposals should include designs and 
+drawings, site survey, bill of quantities, specifications, work methodology, project programme, competent delivery 
+team, HSE/traffic plan, quality assurance, defects-liability and as-built handover. System-automation or digital-
+platform proposals should include system architecture, bill of quantities, functional workflows, software/platform 
+ownership or licence, API/integration requirements, cybersecurity, access control, data privacy, uptime/support, 
+disaster recovery, user-acceptance testing, training, audit logs, data ownership and exit/transition arrangements. 
+Equipment-deployment proposals should include equipment schedule, bill of quantities, technical specifications, 
+ownership/lease, applicable certifications/test records, installation plan, maintenance/spares, operator training, 
+warranty and replacement arrangements. Facility-operations proposals should include staffing and shift plan, 
+customer-service standards, cleaning/maintenance, security, emergency response, accessibility, insurance, 
+performance measures and reporting.
+
+--- Page 7 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  7 
+1.30 How are applications assessed? 
+The assessment outcomes are: Pass, where satisfactory evidence has been provided against the applicable minimum 
+criterion; Clarification Required, where evidence is missing, unclear, incomplete or requires verification; Fail, where a 
+mandatory criterion is not met or minimum capability cannot be demonstrated after the permitted review process; 
+Conditional/Pre-commencement, where further consideration is permitted subject to a specified approval, test or 
+condition before commencement under FAAN’s approved process; and Not Applicable, for a conditional item outside 
+the applicant’s declared scope, with a reason and reviewer validation. 
+1.31 Does meeting the minimum requirements guarantee approval or the right to operate?  
+No. Meeting the minimum criteria does not guarantee approval, concession award or a right to operate. Mandatory 
+statutory licences, safety, security and regulatory approvals are pass/fail gates and cannot be offset by a high score 
+elsewhere. Applicants must not commence operations without the required FAAN approval and applicable regulatory 
+authorisations. 
+1.32 Are minimum fleet sizes, investment amounts or performance thresholds fixed? 
+The source document says not to set arbitrary minimum fleet sizes, investment amounts, years of experience, staffing 
+numbers, uptime percentages or response times in the portal until FAAN has approved airport- and business-specific 
+thresholds. Any approved quantitative thresholds should be configurable.
+
+--- Page 8 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  8 
+2. FAAN Business Portal – Concessionaire FAQs 
+Publication status: The source catalogue contains proposed answers. Answers involving portal features, policy decisions 
+or workflows should be validated against the approved business processes and the live configuration before publication.  
+General information 
+2.1 What is the FAAN Business Portal? 
+It is an online platform for businesses and concessionaires to access commercial opportunities, submit applications, 
+make payments and manage engagements with FAAN. 
+2.2 Who can use the Business Portal? 
+Eligible businesses, concessionaires and organisations seeking commercial engagements with FAAN can use the portal.  
+2.3 Do I need to visit a FAAN office to submit an application? 
+Applications can be initiated online; some processes may still require physical engagement. 
+2.4 Can I access the portal outside working hours? 
+The portal is designed for online access, subject to maintenance and availability. 
+2.5 Can I apply for opportunities at different airports? 
+Yes, subject to published opportunities and eligibility rules. 
+Registration and account management 
+2.6 How do I register? 
+Use the Public Portal registration option and enter the required company and contact details. 
+2.7 What information is required to register my company? 
+This may include company name, CAC details, TIN, business address, email address and phone number. 
+2.8 Can I register multiple companies with one email address? 
+This is subject to confirmation of the portal’s account-registration rules. 
+2.9 I did not receive an activation email. What should I do? 
+Check your spam folder, verify that the email address entered is correct and contact support if the issue continues. 
+2.10 What if I forget my password? 
+Use the Forgot Password option. 
+2.11 Can I update company information after registration? 
+Some fields may be editable. Changes to verified details may require review. 
+2.12 Can multiple representatives manage my company account? 
+This is subject to the account-access and user-management functionality enabled on the portal. 
+Business opportunities and applications 
+2.13 How can I view available business opportunities? 
+Open the opportunities or listings section of the Public Portal. 
+2.14 How do I apply for an opportunity? 
+Select the opportunity, review its requirements, complete the application form, upload the required documents and 
+submit the application.
+
+--- Page 9 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  9 
+2.15 Can I apply for multiple opportunities? 
+Yes, subject to the eligibility requirements for each opportunity. 
+2.16 Can I save an application and complete it later? 
+Draft-saving functionality requires confirmation. 
+2.17 Can I edit an application after submission? 
+Editing may be restricted unless FAAN requests corrections. 
+2.18 What happens after I submit an application? 
+The application enters FAAN’s review workflow. Its status may be available on the portal. 
+2.19 Can I withdraw an application? 
+This is subject to FAAN’s withdrawal policy and the workflow available on the portal. 
+2.20 Why can I no longer apply for a listing? 
+The opportunity may have closed or its application deadline may have passed. 
+2.21 Will I receive confirmation after submitting an application? 
+A submission acknowledgement or reference should be provided. 
+Document submission and verification 
+2.22 Which documents are required? 
+Requirements vary by application category. Follow the checklist displayed for the relevant application. 
+2.23 Can I upload PDF files? 
+Check the supported file formats shown in the upload section. 
+2.24 What is the maximum file upload size? 
+The previously documented limit is 50 MB per file, subject to configuration changes. 
+2.25 What if I upload the wrong document? 
+FAAN may request a replacement or correction, depending on the stage of processing. 
+2.26 Can FAAN request additional documents? 
+Yes, where the applicable review workflow supports such requests. 
+2.27 Why was my document rejected? 
+A document may be rejected if it is incomplete, unclear, expired, incorrect or non-compliant. 
+2.28 Can I view documents I previously uploaded? 
+Access is subject to the document permissions available in the application record. 
+Payments, invoices and receipts 
+2.29 How do I pay for an application? 
+Follow the payment instructions displayed on the portal for the relevant application. 
+2.30 What payment methods are accepted? 
+Accepted methods depend on the payment gateway configured for the portal. 
+2.31 How can I confirm that my payment was successful? 
+Review the transaction or invoice payment status on the portal.
+
+--- Page 10 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  10 
+2.32 My account was debited but the portal shows the payment as unpaid. What should I do?  
+Do not make an immediate repeat payment. Keep your transaction reference and contact support for verification.  
+2.33 Can I download a receipt? 
+Where receipt generation is enabled, use the relevant payment record. 
+2.34 Where can I view outstanding invoices? 
+Check the billing, invoices or payments section. 
+2.35 Can I pay in instalments? 
+This is subject to FAAN approval and the payment arrangements enabled for the relevant transaction. 
+2.36 Can I dispute a bill? 
+Use the bill-query or dispute process where available. 
+2.37 Are processing fees refundable? 
+Refunds depend on FAAN policy and the applicable terms. 
+Application review and approval 
+2.38 How do I track an application? 
+Open the application record and view the status available on the portal. 
+2.39 How long does approval take? 
+Processing time depends on the application category, the reviews required and the completeness of the submission. 
+2.40 What does ‘Under Review’ mean? 
+FAAN is reviewing the submission or completing internal approvals. 
+2.41 What should I do if FAAN raises a query? 
+Review the query and provide the requested clarification or documents. 
+2.42 Will I be notified if my application is approved? 
+Notification will be provided through the portal or configured notification channels. 
+2.43 What happens if my application is rejected? 
+The outcome and any applicable next steps should be communicated to the applicant. 
+2.44 Can I appeal a rejection? 
+This is subject to FAAN’s reconsideration or appeal rules. 
+Offer letters and contract management 
+2.45 How will I receive an Offer Letter? 
+Where applicable, the Offer Letter will be made available after the required approvals. 
+2.46 How do I accept an Offer Letter? 
+Follow the instructions provided with the offer. 
+2.47 Can I decline an Offer Letter? 
+This is subject to the offer workflow and its terms. 
+2.48 What happens after I accept an Offer Letter? 
+Further steps may include payment confirmation, document submission and contract preparation.
+
+--- Page 11 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  11 
+2.49 Can I review a contract before signing? 
+This is subject to the contract-review process enabled on the portal. 
+2.50 Can I request changes to a draft contract? 
+Proposed negotiation functionality may support comments and amendments, subject to implementation and FAAN 
+approval. 
+2.51 How will I know when a contract is ready for execution? 
+The portal or the relevant FAAN representative should communicate the next steps. 
+2.52 Can I download an executed agreement? 
+Where this functionality is enabled, authorised users may access the executed agreement through the portal. 
+Existing concessionaires and business management 
+2.53 I am an existing concessionaire. Must I register again? 
+Follow FAAN’s prescribed onboarding or account-activation process. 
+2.54 Will my existing contract appear on the portal? 
+An existing contract will appear only if it has been captured or migrated into the platform. 
+2.55 Can I manage multiple contracts from one account? 
+This is subject to the account and contract-association rules. 
+2.56 Will I receive contract-expiry notifications? 
+Notifications will be available where the relevant functionality is enabled. 
+2.57 Can I renew my contract through the portal? 
+This is subject to the renewal workflows enabled on the portal. 
+2.58 Can I view my payment history? 
+Where enabled, payment history can be accessed through the account’s transaction records. 
+Technical support and security 
+2.59 What should I do if the portal does not load? 
+Check your internet connection, refresh the page and contact support if the issue is not resolved. 
+2.60 What should I do if I cannot log in? 
+Verify your login details, use the password-reset option if necessary, or contact support. 
+2.61 What should I do if a document upload fails? 
+Check that the file format and size meet the requirements shown on the portal, then try again. 
+2.62 Is my business information secure? 
+Access is intended to be controlled through authorised permissions and applicable security safeguards. 
+2.63 Can another concessionaire view my documents? 
+Documents should be restricted to authorised users. 
+2.64 How do I contact FAAN support? 
+Use the official contact details published on the portal. 
+2.65 How do I report an incorrect application status, invoice or payment? 
+Contact support and provide the relevant application or transaction reference.
+
+--- Page 12 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  12 
+3. ACHRAMS – Airport Car Hire Rank Management System 
+ACHRAMS is FAAN’s airport-specific digital rank, dispatch, identification and operational-oversight system for orderly car-
+hire pick-ups within FAAN-managed airport environments. It is not a general e-hailing application. 
+3.1 What does ACHRAMS stand for? 
+Airport Car Hire Rank Management System. The name describes its function: managing airport car-hire ranks and their 
+authorised operations. 
+3.2 Is ACHRAMS an e-hailing company? 
+No. It is an airport operations and queue-management platform. It does not build a citywide driver marketplace, seek 
+off-airport trips or compete for general public transportation business. 
+3.3 Why does ACHRAMS look similar to an e-hailing app? 
+Both may use maps, mobile interfaces, notifications, identity data and matching logic. Similar technology does not mean 
+the services have the same purpose. 
+3.4 Who owns and governs airport operations under ACHRAMS? 
+FAAN governs the airport operating rules. Participating car-hire companies provide the transport service, authorised 
+drivers perform the trips, and ACHRAMS supplies the digital controls and records. 
+3.5 Does ACHRAMS stop Bolt or Uber from operating outside airports? 
+No. Its operating scope concerns commercial airport pick-ups within FAAN-managed airport environments. 
+3.6 Why should airport pick-ups have special rules? 
+Airports are controlled, high-security and high-traffic environments. Unregulated stopping, staging and solicitation can 
+cause congestion, passenger vulnerability, queue conflict and weak incident traceability. 
+3.7 Must passengers install the passenger app? 
+No. Passengers can be served through an authorised service or dispatch desk. This supports passengers without 
+smartphones, data, digital confidence or local app access. 
+3.8 Can a passenger book before arriving at the airport? 
+Where pre-booking is enabled, a passenger may make an advance request within the airport service design. Availability 
+and assignment remain subject to airport and operator rules. 
+3.9 Does ACHRAMS collect passenger fares? 
+No. ACHRAMS does not process payment for the passenger’s trip. It provides a fare estimate based on car-hire price 
+cards; the final transport arrangement and payment are between the passenger and the driver/operator.  
+3.10 Who determines the fare estimate? 
+Rates are based on the destination and take account of the one-way nature of airport car-hire trips. A driver may have 
+to return to the airport without a passenger while still incurring operating costs. 
+3.11 Can a passenger negotiate the fare? 
+Yes. Under the stated operating model, the displayed amount is an estimate and the passenger and driver may agree on 
+the final fare. 
+3.12 How does ACHRAMS improve passenger safety? 
+It links a dispatch to a registered operator, driver and vehicle; captures relevant identity and vehicle documentation; 
+records assignment details; supports operational monitoring; and provides an incident trail for authorised 
+investigation. 
+3.13 What driver information is checked? 
+The onboarding process includes identity and licensing information such as NIN, driver’s licence, photograph and 
+airport/operator documentation, subject to FAAN’s review and activation workflow.
+
+--- Page 13 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  13 
+3.14 What vehicle information is checked? 
+The workflow includes vehicle particulars and relevant compliance documents such as insurance, roadworthiness, 
+hire-car/airport permits and proof of ownership or lawful use, according to applicable requirements. 
+3.15 Does vetting guarantee that no incident can occur? 
+No. No responsible system can promise zero risk. Vetting reduces anonymity and strengthens deterrence, 
+accountability and investigation. Security also requires trained staff, AVSEC response, enforcement, data protection and 
+passenger awareness. 
+3.16 Is there a panic or SOS function? 
+The passenger and driver app design includes a panic/SOS function where enabled. It can alert the authorised back 
+office with trip context. Its effectiveness depends on correct configuration, connectivity, response procedures and 
+regular testing. 
+3.17 Does ACHRAMS track a passenger everywhere? 
+No. It should process only the location and trip information necessary for the defined airport service, safety and 
+operational purpose, in line with access controls, retention rules and Nigeria’s data-protection requirements. 
+3.18 What is geofencing used for? 
+Geofencing helps restrict operational functions to the authorised airport vicinity and supports airport queue/check-in 
+rules. It is a boundary-control feature, not evidence that ACHRAMS is a citywide e-hailing service. 
+3.19 How is the driver queue made fairer? 
+Eligible checked-in drivers are placed in an organised queue, and trips can be assigned under controlled rules, with 
+authorised dispatcher intervention for defined exceptions. This reduces favouritism, queue-jumping and physical 
+disputes. 
+3.20 Why are dispatchers still required? 
+Airports need human operational control for accessibility, exceptions, connectivity failures, special passengers, 
+incidents and traffic conditions. Technology supports dispatchers; it does not remove operational responsibility. 
+3.21 What happens during a system outage? 
+The responsible FAAN standard operating procedure (SOP) provides for controlled fallback dispatch, incident logging, 
+reconciliation after restoration, escalation contacts and status communication. Redundancy and offline continuity are 
+tested during the pilot. 
+3.22 How does FAAN benefit financially from ACHRAMS? 
+ACHRAMS creates auditable operational records that reduce opaque manual processes and support revenue assurance, 
+reconciliation and detection of leakage. This supports FAAN’s longer-term cashless initiative to eliminate cash payment 
+of concession fees by drivers. 
+3.23 How does FAAN use ACHRAMS data? 
+Dashboards can show demand by terminal and time, trip outcomes, waiting times, cancellations, no-driver events, 
+operator and driver performance, vehicle-category demand, incidents and revenue indicators. This can help 
+management improve service and resource allocation. 
+3.24 Can ACHRAMS be rolled out nationally? 
+Yes. ACHRAMS is a national project covering FAAN-managed airports, with phased rollout to test capacity, security and 
+availability against the engineered standard. Selected airports are used for onboarding, performance baselines, load 
+tests, monitoring, incident management and airport-by-airport readiness assessment. 
+3.25 How should complaints about ACHRAMS be handled? 
+Complaints may be submitted through official FAAN-approved channels, including email, WhatsApp, social media, 
+ACHRAMS support or the dispatch desk. They should receive a reference number and be classified as technical, fare -
+
+--- Page 14 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  14 
+related, driver conduct, safety, availability or policy matters. Useful evidence includes the time, airport, booking 
+reference, screenshots and outcome. 
+3.26 Is criticism of ACHRAMS legitimate? 
+Constructive, evidence-based criticism is legitimate and useful. Claims should distinguish policy disputes from technical 
+faults, provide verifiable details and acknowledge resolved incidents and pilot status. 
+3.27 Which description of ACHRAMS is correct: queue-management and dispatch platform, or airport car-hire 
+booking and fare-estimate platform? 
+Both descriptions reflect elements of the platform. FAAN registers and enters into formal agreements with approved 
+car-hire companies to operate at airports nationwide. ACHRAMS manages the fleets of those companies by placing 
+vehicles in an orderly queue and automatically assigning trips based on queue position. It also incorporates passenger-
+safety and security functions. 
+3.28 Can current Uber or Bolt drivers apply individually to join ACHRAMS? 
+No. Only registered and approved companies involved in ground-transport operations at the airport can be onboarded. 
+FAAN’s agreement is with the e-hailing companies, not individual e-hailing drivers. 
+3.29 Who conducts the vetting: FAAN, Excelian Technologies or a third party? 
+FAAN is solely responsible for the registration, verification, vetting and approval of car-hire companies operating at its 
+airports. Excelian Technologies provides the ACHRAMS digital platform to support efficient, transparent and orderly 
+management of car-hire operations. Excelian does not participate in the registration or vetting of car-hire companies.
+
+--- Page 15 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  15 
+4. FAAN GoCashless Card and Payments 
+4.1 What is the FAAN GoCashless Airport Card? 
+It is a prepaid contactless payment card that allows travellers, motorists and other airport users to make fast, secure 
+and convenient cashless payments at FAAN revenue points. It is part of FAAN’s GoCashless initiative, powered in 
+partnership with Paystack, and supports electronic payments and transparent government revenue collection. 
+4.2 What payment options are available at FAAN airports? 
+The source lists the FAAN Contactless Airport Card, E-Tags for access gates, VIP E-Tags for approved users, and bank 
+debit or credit cards using Chip and PIN. It states that bank-card payments attract a government processing charge of 
+approximately ₦162. The source recommends the FAAN Contactless Airport Card or E-Tag for faster entry and to avoid 
+additional bank-card processing charges. 
+4.3 Where can I use the FAAN Airport Card? 
+The card can be used at FAAN-managed airport payment points, including access gates, car parks, lounges and other 
+FAAN service points. The source states that it works across FAAN airports nationwide, including Lagos and Abuja.  
+4.4 How do I register for the FAAN Airport Card? 
+Visit www.gocashless.faan.gov.ng or scan the QR code provided at the airport. Enter your full name and mobile number, 
+then verify using the OTP sent to your phone and/or email. A personal virtual account number will be created and sent 
+by SMS. Transfer a minimum of ₦2,000 from a Nigerian bank to activate the account. Collect the physical card at a FAAN 
+Airport Access Gate or the Office of the Head of Commercials at the airport. Finally, log in to your dashboard and enter 
+the unique card details printed on the card to link and activate it. Users are encouraged to register and fund their wallet 
+before arriving at the gate. 
+4.5 What is the difference between the FAAN Contactless Card and a bank ATM card? 
+The FAAN Contactless Card is designed for airport payments, is linked to the FAAN wallet balance, supports tap-and-go 
+payments and has no additional processing charge. The source describes the card transaction as taking about two 
+seconds. A bank debit or credit card requires Chip and PIN authentication, may take longer at access gates and attracts 
+a government processing fee of approximately ₦162. 
+4.6 Can I register more than one FAAN card? 
+Yes. Multiple cards can be registered under one account. All cards share the same wallet balance, and cards may be 
+shared with family members, friends or staff while payments are managed from one wallet. 
+4.7 Do I need to register again when I visit another FAAN airport? 
+No. Once registered, the card works at FAAN-managed airports nationwide. 
+4.8 Is there a fee to register for the FAAN Airport Card? 
+Registration is free. A one-time card issuance fee of ₦500 is deducted from the wallet balance to cover the physical card. 
+The source states that there are no additional charges for using the card. 
+4.9 I cannot register my card. What should I do? 
+Confirm that you are entering the correct card details. If the issue continues, request a replacement card at the airport 
+access gate or support desk, or contact support on 0700-227-3226 (0700-CBS-FAAN) or 
+gocashlesssupport@faan.gov.ng. 
+4.10 What should I do if my card is lost or stolen? 
+Log in to your dashboard immediately to block the card. Report the incident at a FAAN helpdesk or contact customer 
+support. You can then request a replacement card. 
+4.11 Can international travellers use the FAAN Airport Card? 
+Yes. International travellers visiting Nigeria can register and use the card. It can only be used at FAAN-managed 
+airports in Nigeria and cannot be used outside Nigeria or at non-FAAN locations.
+
+--- Page 16 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  16 
+4.12 How do I check my wallet balance? 
+You receive an SMS notification after every transaction. You can also log in to www.gocashless.faan.gov.ng to view your 
+wallet balance and transaction history. 
+4.13 Who do I contact for GoCashless support? 
+Visit the FAAN customer support desk at the airport, call 0700-227-3226 (0700-CBS-FAAN), or email 
+gocashlesssupport@faan.gov.ng. 
+Customer notice: The source FAQ states that the GoCashless system has been operational since October and that cashless 
+payments are being fully enforced in line with Federal Government directives. Airport users are encouraged to obtain and 
+fund their FAAN Airport Cards before arriving at the airport.
+
+--- Page 17 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  17 
+5. vPASS – Passenger Identity Verification 
+vPASS is a digital passenger identity-verification platform that links a passenger’s verified identity to travel information 
+and uses biometric verification to support domestic air travel in Nigeria. 
+5.1 What is vPASS? 
+vPASS is a digital passenger identity-verification platform that links a passenger’s verified identity to their travel 
+information and uses biometric verification to make domestic air travel in Nigeria more secure, seamless and efficient. 
+5.2 Why was vPASS introduced? 
+It was introduced to strengthen passenger identity verification, improve aviation security, support regulatory 
+compliance, reduce identity impersonation and create a more seamless passenger journey. 
+5.3 Who can use vPASS? 
+vPASS is available to passengers travelling on domestic flights in Nigeria, including Nigerian citizens and foreign 
+nationals. 
+5.4 Do I need to register for vPASS? 
+Yes. Passengers must complete a one-time vPASS onboarding process to verify and establish their identity. Once 
+onboarded, they do not need to repeat the process for every trip. 
+5.5 How do I register for vPASS? 
+Complete the one-time onboarding through the vPASS mobile application, self-service onboarding kiosks at the airport, 
+or with assistance from authorised airport staff. 
+5.6 What do I need to register for vPASS? 
+For Nigerian citizens, the requirements are a valid NIN and facial biometric capture. For foreign nationals, the 
+requirements are a valid international passport, nationality details and facial biometric capture. 
+5.7 Do I have to register for vPASS every time I travel? 
+No. Onboarding is a one-time process. Once completed, your verified identity can be linked to your travel information 
+for subsequent domestic flights. 
+5.8 What information do I provide when buying a ticket? 
+For Nigerian citizens, provide the last six digits of your NIN and your date of birth. Foreign nationals provide their 
+international passport number, nationality and date of birth. 
+5.9 Do I have to pay to use vPASS? 
+No. vPASS is free for passengers. There is no charge for completing onboarding or using vPASS for identity verification.  
+5.10 What happens during check-in? 
+The airline validates your vPASS onboarding status using the information provided when you purchased your ticket. 
+Once verified, the airline confirms your identity, completes check-in and issues your boarding pass. Your travel 
+information is then linked to your verified identity for biometric verification during your journey. 
+5.11 What happens if I have not registered for vPASS before check-in? 
+You will be informed that you need to complete vPASS onboarding before proceeding with check -in. You can onboard 
+through the mobile application, airport kiosks or with assistance from authorised staff. The airline will not validate 
+your boarding pass unless you are onboarded. 
+5.12 What happens if the details I provide are incorrect? 
+The airline will cross-check the information and make the necessary corrections. The updated details will then be 
+revalidated through vPASS. If you have not completed onboarding, you will be directed to do so before your identity 
+can be revalidated.
+
+--- Page 18 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  18 
+5.13 How does vPASS work at the security e-gate? 
+Scan your boarding pass at the security e-gate and complete facial verification. vPASS matches your verified identity 
+with your travel information. If verification is successful, you can proceed to the boarding area. If it fails, you will be 
+directed to the appropriate manual-processing point or airline officials for assistance. 
+5.14 How does vPASS work at the boarding gate? 
+At the boarding gate, scan your boarding pass and complete facial verification. vPASS confirms your identity and 
+boarding authorisation for the specific flight. Once verified, you can proceed to board. The airline boarding gate 
+validates that you eventually board the aircraft. 
+5.15 Does vPASS replace my boarding pass? 
+No. You still need your boarding pass. It is scanned at the security e-gate and boarding gate, while facial verification 
+confirms that you are the passenger linked to the travel record. 
+5.16 Why do I need a facial scan? 
+Facial verification confirms that the person travelling is the same person whose identity is linked to the travel record. 
+This helps prevent identity impersonation and unauthorised boarding attempts. 
+5.17 Is my personal information safe? 
+The source FAQ states that vPASS is designed in alignment with the Nigerian Data Protection Act. For Nigerian citizens, 
+the complete NIN is not transmitted or stored by the airline; the last six digits are used for validation, while the 
+permitted hashed identity reference is stored. 
+5.18 Can someone else use my ticket to travel? 
+vPASS helps prevent another person from using your ticket by linking your verified identity to your travel record and 
+using facial verification at key points. If the passenger does not match the verified identity, verification will fail and 
+manual processing will be required. 
+5.19 Does vPASS make airport processes faster? 
+Yes. vPASS reduces manual identity checks and paperwork by digitally linking verified identity to travel information. It 
+also supports digital onboarding, which can reduce airport bottlenecks. 
+5.20 Does vPASS improve airport security? 
+Yes. vPASS strengthens passenger identity verification at key points in the journey, helping reduce identity 
+impersonation, improve passenger accountability and ensure that the passenger accessing the boarding area and 
+boarding the aircraft matches the travel record. The source also states that it is designed to alert security agencies 
+about passengers on security watch. 
+5.21 Do children need to register for vPASS? 
+Yes, but the process depends on the child’s age and passenger category. Infants under two are linked to the 
+accompanying adult’s travel record. Children aged two to 11 are onboarded through a verified adult and receive a Child 
+vPASS ID. At age 12, the passenger transitions to the adult onboarding process. The accompanying parent or guardian 
+must link the child to their vPASS ID, which validates the child. 
+5.22 Does vPASS work with all airlines? 
+vPASS is designed to integrate with all airlines approved by FAAN, including booking, check-in, boarding and flight-
+management systems. Airlines use the integration to validate onboarding, link passenger identity to travel information, 
+and support boarding and manifest reconciliation. 
+5.23 How does vPASS help airlines? 
+It helps airlines reduce manual identity checks, strengthen passenger identity assurance, improve security, support 
+regulatory compliance, speed up passenger processing and reduce reliance on paper-based processes.
+
+--- Page 19 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  19 
+5.24 Does vPASS help prevent fraud? 
+Yes. By linking verified identity to travel records and using biometric verification, vPASS helps prevent identity 
+impersonation, identity substitution and unauthorised boarding attempts. 
+5.25 Can foreign travellers use vPASS? 
+Yes. Foreign nationals travelling on domestic flights in Nigeria can use vPASS. During onboarding, they provide 
+nationality details, scan their international passport and complete facial biometric information. For ticket purchase, 
+they provide their passport number, nationality and date of birth. 
+5.26 What are the main benefits of vPASS? 
+The source identifies faster and smoother airport processing, improved security across borders, digital identity 
+verification, reduced manual checks, less reliance on paper-based processes, improved passenger security and a more 
+seamless travel experience. 
+5.27 Does vPASS use biometric verification? 
+Yes. vPASS uses facial biometric verification at key points in the journey. Passengers complete facial verification at the 
+security e-gate and again at the boarding gate, alongside scanning their boarding pass. 
+5.28 Will vPASS make travelling easier? 
+Yes. By linking verified identity to travel information and using digital and biometric verification, vPASS reduces 
+manual checks and supports faster, smoother movement through the airport. 
+5.29 Why is vPASS important? 
+vPASS supports a smarter, safer and more secure aviation identity ecosystem in Nigeria. It strengthens identity 
+assurance, supports compliance, improves passenger processing and contributes to the digital transformation of 
+domestic air travel. 
+5.30 Where can I get help using vPASS? 
+Use the Help section of the vPASS mobile application, self-service onboarding kiosks or authorised airport staff. If you 
+experience an issue at a gate, you will be directed to the appropriate airline or manual-processing point. 
+5.31 Do infants require vPASS onboarding? 
+Infants under two years are required to have a NIN, which is linked to the accompanying adult’s vPASS ID. 
+5.32 How are children aged two to 11 onboarded? 
+Children aged two to 11 are onboarded through a verified adult guardian and receive a Child vPASS ID. Their travel 
+information is linked to the verified guardian. 
+5.33 What happens when a child turns 12? 
+At age 12, the passenger transitions from the child onboarding process to the adult onboarding process. 
+5.34 Can a child onboard independently? 
+No. A child must be onboarded through and linked to a verified adult guardian. 
+5.35 What are onboarding kiosks used for? 
+Onboarding kiosks are self-service stations that allow passengers to complete their one-time vPASS onboarding at the 
+airport. They provide an alternative to the mobile application or assisted onboarding. 
+5.36 What are e-gates used for? 
+Security e-gates verify a passenger’s identity before granting access to the boarding area. Passengers scan their 
+boarding pass and complete facial verification before access is granted. 
+5.37 What are biometric boarding gates used for? 
+Biometric boarding gates verify a passenger’s identity and boarding authorisation before they board the aircraft. 
+Passengers scan their boarding pass and complete facial verification before proceeding to board.
+
+--- Page 20 ---
+FEDERAL AIRPORTS AUTHORITY OF NIGERIA  |  CONSOLIDATED FAQ HANDBOOK 
+FAAN • Consolidated Frequently Asked Questions  |  20 
+5.38 How many times do I have to complete facial recognition and scan my boarding pass? 
+You complete the process twice: at the security e-gate to access the boarding area, and at the boarding gate to confirm 
+your identity and boarding authorisation. You do not need to repeat vPASS onboarding at either gate. 
+5.39 Do I scan my boarding pass or my passport? 
+You scan your boarding pass at the security e-gate and boarding gate. During onboarding, Nigerian citizens provide 
+their NIN information and facial biometric capture; foreign nationals provide their international passport, nationality 
+details and facial biometric capture. Your verified identity is then linked to your travel information and confirmed 
+through facial verification at the gates. 
+5.40 What happens if facial verification fails? 
+If facial verification fails, access through the gate will not be granted. You will be directed to the airline or designated 
+manual-processing point, where your identity and travel details can be reviewed and you can receive assistance. 
+5.41 What happens if my boarding pass cannot be scanned? 
+If your boarding pass cannot be scanned at the security e-gate or boarding gate, you will be directed to the airline or 
+designated manual-processing point for assistance and further verification.

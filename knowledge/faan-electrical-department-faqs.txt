@@ -1,0 +1,455 @@
+AIRPORT ELECTRICAL ENGINEERING DEPARTMENT
+
+Frequently Asked Questions (FAQs)
+
+Proposed public information and customer-service document
+
+SECTION A: General information about the Electrical Engineering Department
+
+1. What is the responsibility of the Electrical Engineering Department at the airport?
+
+The Electrical Engineering Department is responsible for the operation, maintenance, inspection and management of electrical infrastructure and systems within the airport.
+
+Its responsibilities include ensuring the availability of electrical power, maintaining terminal lighting, operating and maintaining electrical distribution systems, providing standby power facilities and maintaining aerodrome ground lighting systems in accordance with applicable operational and regulatory requirements.
+
+2. What electrical facilities and equipment does the Department manage?
+
+Depending on the airport's infrastructure and organisational structure, these include:
+
+Transformers and electrical substations.
+
+High-voltage and low-voltage distribution networks.
+
+Generators and standby power systems.
+
+Uninterruptible Power Supply (UPS) systems.
+
+Terminal lighting and external lighting.
+
+Runway, taxiway and apron lighting systems.
+
+Airfield lighting control and monitoring systems.
+
+Electrical panels, switchgear and distribution boards.
+
+Electrical installations serving airport facilities.
+
+Earthing and lightning protection systems.
+
+3. Does the Electrical Engineering Department provide electricity to the entire airport?
+
+The Department manages designated airport electrical infrastructure and power distribution facilities. However, the actual electricity supply may come from the national grid, independent power producers (IPPs), airport-owned generators or other approved sources.
+
+Certain airport tenants and concessionaires may also have dedicated electrical installations or contractual arrangements for electricity supply.
+
+4. Is the Electrical Engineering Department responsible for all electrical installations within the airport?
+
+The Department is responsible for installations assigned to it under the airport's organisational structure and operational arrangements.
+
+Airlines, concessionaires, tenants and other organisations may have responsibility for their internal electrical installations, subject to airport regulations, approved designs, safety requirements and applicable electrical standards.
+
+5. How can I contact the Electrical Engineering Department?
+
+Passengers and other airport users should report electrical complaints through the airport information desk, customer-service centre or designated airport complaint channels. Urgent electrical hazards should immediately be reported to airport operations, security or emergency-response personnel.
+
+SECTION B: Questions passengers may ask
+
+6. Why is there sometimes a power interruption at the airport?
+
+Power interruptions may result from faults on the national grid, equipment failure, scheduled maintenance, switching operations, overload conditions or other unforeseen circumstances.
+
+The airport has electrical contingency arrangements, including standby power facilities, to minimise disruption to essential services.
+
+7. Why do some airport lights go off when there is a power interruption?
+
+Some lighting installations may experience temporary interruptions during the transfer from the normal power supply to standby power, depending on the design and type of electrical system serving the facility.
+
+Critical installations may have dedicated UPS or alternative power arrangements to minimise interruptions.
+
+8. Why are some areas of the airport brighter than others?
+
+Lighting levels vary according to the purpose of each area, architectural design, operational requirements, safety considerations and applicable lighting standards.
+
+For example, check-in halls, immigration areas, security screening points, corridors, car parks and office spaces may have different lighting requirements.
+
+9. Why are some lights switched off during the daytime?
+
+Certain lighting installations may be switched off during daylight hours to conserve energy, reduce operational costs and promote efficient energy management, provided that adequate illumination and safety requirements are maintained.
+
+10. Why do lights sometimes flicker?
+
+Flickering may be caused by defective lamps, loose electrical connections, faulty drivers or ballasts, voltage fluctuations or other electrical defects.
+
+Please report persistent flickering to airport personnel, especially where it occurs around escalators, walkways, staircases, security areas or other critical locations.
+
+11. Why are some electrical sockets unavailable for passengers?
+
+Not every electrical socket within an airport terminal is intended for public use. Some outlets are reserved for operational equipment, cleaning equipment, maintenance activities or essential airport systems.
+
+Passengers should use only designated public charging points and electrical outlets.
+
+12. Where can I charge my mobile phone or laptop?
+
+Passengers should use designated charging stations, public charging points or approved power outlets provided within the terminal.
+
+They should avoid connecting devices to unauthorised electrical installations or equipment cabinets.
+
+13. Why does the air conditioning sometimes stop working?
+
+Air-conditioning interruptions may result from electrical faults, mechanical equipment failure, planned maintenance or interruptions to the power supply.
+
+The Electrical Engineering Department may work with the Mechanical Engineering or Facilities Management Department to restore the service.
+
+14. Why do some airport electronic displays or information screens go blank?
+
+Electronic displays may become unavailable due to power interruptions, network problems, software faults or equipment failure.
+
+The relevant technical teams will investigate and restore the affected systems.
+
+15. Why is there sometimes a delay in restoring electricity after an outage?
+
+Restoration depends on the nature of the fault, the affected equipment, availability of spare parts, safety checks and the time required to confirm that the electrical system is safe to energise.
+
+The Department prioritises the restoration of essential services in accordance with operational requirements.
+
+16. Is it safe to use my mobile phone or electronic devices during a power outage?
+
+Yes, passengers may generally continue using their personal electronic devices. However, they should follow instructions from airport personnel and avoid using devices near exposed electrical installations or restricted technical areas.
+
+17. Why are electrical maintenance activities sometimes carried out during airport operating hours?
+
+Some maintenance activities cannot reasonably be undertaken outside normal operating hours because of equipment availability, operational constraints or the nature of the work.
+
+Such activities should be planned and coordinated to minimise disruption to passengers and airport operations.
+
+18. Who should I contact if I notice exposed wires, sparks, burning smells or an electric shock hazard?
+
+Immediately notify airport security, airport operations or the nearest airport staff member.
+
+Do not touch the affected equipment, exposed wires or any person who may still be in contact with a live electrical source. Keep others away and allow trained emergency personnel to respond.
+
+Electrical safety warning
+
+Never attempt to repair, disconnect or investigate an electrical fault yourself.
+
+SECTION C: Questions relating to runway, taxiway and airfield lighting
+
+19. What is Aerodrome Ground Lighting (AGL)?
+
+Aerodrome Ground Lighting refers to the lighting systems installed on or around an aerodrome to assist aircraft operations, particularly during periods of darkness and reduced visibility.
+
+These include runway lighting, taxiway lighting, approach lighting, apron floodlighting and other visual aids.
+
+20. Why are runway lights important?
+
+Runway lights assist pilots in identifying the runway, its boundaries and relevant operational areas during take-off, landing and ground movement, particularly at night and under reduced-visibility conditions.
+
+21. What are the different types of runway lighting?
+
+Common runway lighting systems include:
+
+Runway Edge Lights.
+
+Runway Threshold Lights.
+
+Runway End Lights.
+
+Runway Centreline Lights, where required.
+
+Runway Touchdown Zone Lights, where required.
+
+Approach Lighting Systems.
+
+Runway Guard Lights, where installed.
+
+Runway Identification Lights, where installed.
+
+The lighting configuration depends on the runway classification, operational requirements and applicable standards.
+
+22. What is the difference between runway lights and taxiway lights?
+
+Runway lights provide visual guidance associated with runway operations, while taxiway lights assist pilots in identifying taxiways and navigating aircraft between the runway, apron and other airport movement areas.
+
+Runway edge lights are generally white, with specific colour changes in designated runway sections. Taxiway edge lights are generally blue, while taxiway centreline lights are generally green.
+
+23. Why are some runway lights white while others are red or green?
+
+Different colours communicate different operational information.
+
+White lights are commonly used for runway edge lighting.
+
+Green lights identify runway thresholds in the applicable configuration.
+
+Red lights identify runway ends or other designated stop/termination indications.
+
+Blue lights are used for taxiway edge lighting.
+
+Green lights are used for taxiway centreline lighting.
+
+The precise meaning depends on the lighting system and its location.
+
+24. Why do runway lights sometimes appear brighter or dimmer?
+
+Airfield lighting systems may have different intensity settings to accommodate varying visibility conditions and operational requirements.
+
+Lighting intensity may be adjusted by authorised personnel through the airfield lighting control system.
+
+25. Why do runway lights sometimes go off or become unavailable?
+
+Possible causes include electrical circuit faults, damaged fittings, cable insulation failure, transformer failure, control-system malfunction or planned maintenance.
+
+The responsible technical and operational departments must assess the affected lighting system and take appropriate action.
+
+26. Can aircraft land safely if some runway lights are not working?
+
+This depends on the type, extent and location of the lighting failure, the runway's operational classification, prevailing weather conditions and applicable regulatory requirements.
+
+The aerodrome operator and relevant operational authorities must assess the situation and determine whether the runway remains available for the intended operations.
+
+27. Who is responsible for switching runway and taxiway lights on and off?
+
+The control and operation of aerodrome lighting systems are managed through approved airport operational procedures. Depending on the airport's arrangements, authorised air traffic services personnel or designated airport personnel may control or request the lighting settings.
+
+The Electrical Engineering Department is responsible for the technical availability and maintenance of the electrical installations assigned to it.
+
+28. Why are some airfield lighting fittings installed flush with the ground?
+
+Many airfield lighting fittings are designed to be inset or semi-flush to minimise obstruction to aircraft, vehicles and ground-handling equipment while providing the required visual guidance.
+
+29. Why are airfield lighting systems inspected regularly?
+
+Regular inspection helps identify defective fittings, damaged cables, water ingress, insulation deterioration, electrical faults and other conditions that may affect system reliability and operational safety.
+
+30. What is an Airfield Lighting Control and Monitoring System?
+
+It is a system used to control, monitor and report the operational status of airfield lighting installations.
+
+Depending on its design, it may allow authorised personnel to select lighting configurations, adjust intensity levels and identify faults.
+
+SECTION D: Questions from airlines, ground handlers and other airport operators
+
+31. How can an airline request electrical support at its operational area?
+
+The airline should submit its request through the approved airport maintenance or service-request procedure, providing the location, nature of the problem, equipment affected and urgency.
+
+32. Who is responsible for electricity within airline offices and operational facilities?
+
+Responsibility depends on the airport's lease, tenancy or service agreement. The airport operator may maintain the main distribution infrastructure, while the airline may be responsible for installations within its leased premises.
+
+33. Can a ground handler install additional electrical equipment on the apron?
+
+No electrical equipment should be installed or connected to airport electrical infrastructure without prior approval from the appropriate airport authorities.
+
+The proposed installation must satisfy applicable technical, operational and safety requirements.
+
+34. How can a concessionaire request additional electrical power?
+
+The concessionaire should submit a formal application stating:
+
+The proposed electrical load.
+
+Equipment specifications.
+
+Voltage and phase requirements.
+
+Expected operating hours.
+
+Proposed installation location.
+
+Electrical drawings and relevant technical documentation.
+
+The Department or designated technical authority will assess the request and determine whether adequate capacity is available.
+
+35. Why must electrical installations be inspected before connection to the airport power supply?
+
+Inspection helps establish that the proposed installation is properly designed, adequately protected, correctly earthed and suitable for connection to the airport electrical network.
+
+This reduces the risk of electric shock, fire, equipment damage and disruption to other users.
+
+36. Can tenants or contractors carry out electrical repairs without notifying the airport?
+
+No. Electrical works affecting airport-owned infrastructure or shared electrical installations must be authorised and coordinated through the relevant airport departments.
+
+37. What should a ground handler do when an apron floodlight is not working?
+
+The fault should be reported immediately through the airport's approved maintenance-reporting channel, stating the location and affected area.
+
+Where the fault affects operational visibility or safety, the appropriate airport operational authority must also be informed.
+
+38. Why are electrical loads assessed before additional equipment is connected?
+
+An electrical load assessment helps establish whether the existing distribution network, transformers, cables, switchgear and protective devices can safely accommodate the additional demand.
+
+It also helps prevent overloading, voltage drops and unnecessary equipment failures.
+
+SECTION E: Questions from airport staff, contractors and technical personnel
+
+39. How can airport staff report an electrical fault?
+
+Staff should report the fault through the approved maintenance helpdesk, work-order system, departmental reporting channel or designated airport operations contact.
+
+Reports should include the location, equipment identification, description of the fault and any immediate safety concern.
+
+40. What is the difference between normal power supply and standby power supply?
+
+Normal power supply is the primary electrical source serving the airport or facility, while standby power supply is an alternative source designed to support designated loads when the normal supply becomes unavailable.
+
+41. What is an Uninterruptible Power Supply (UPS)?
+
+A UPS is a device that provides temporary backup electrical power and power conditioning to connected equipment when the normal supply fails or becomes unstable.
+
+It is particularly useful for sensitive electronic and operational systems that require continuous power during transfer to another source.
+
+42. What is the function of a transformer at an airport?
+
+A transformer changes electrical voltage from one level to another to facilitate the transmission and distribution of electrical power to airport facilities and equipment.
+
+43. Why are generators tested regularly?
+
+Regular testing confirms their operational readiness, identifies defects, verifies automatic or manual starting arrangements and helps ensure that standby power can be provided when required.
+
+44. What is preventive maintenance?
+
+Preventive maintenance involves planned inspections, servicing, testing and replacement of components to reduce the likelihood of equipment failure.
+
+45. What is corrective maintenance?
+
+Corrective maintenance is the repair or replacement of equipment or components following the identification of a defect or failure.
+
+46. Why is earthing important in airport electrical installations?
+
+Earthing provides an appropriate path for fault currents and supports the operation of protective devices. It helps reduce the risk of electric shock, equipment damage and electrical fire.
+
+47. Why are electrical distribution panels restricted to authorised personnel?
+
+Electrical panels may contain live conductors and equipment operating at dangerous voltages. Unauthorised access can result in electric shock, burns, fire or disruption of essential services.
+
+48. Why must contractors obtain electrical work permits before carrying out certain activities?
+
+Permits help ensure that work is properly authorised, hazards are assessed, affected stakeholders are informed and appropriate safety controls are implemented.
+
+SECTION F: Questions about energy efficiency and sustainability
+
+49. What is the Electrical Engineering Department doing to reduce electricity consumption?
+
+Energy-efficiency initiatives may include the use of LED lighting, efficient electrical equipment, automatic lighting controls, energy monitoring, preventive maintenance and improved power management.
+
+50. Why are LED lights increasingly used in airports?
+
+LED lighting generally offers higher energy efficiency, longer service life and lower maintenance requirements compared with many conventional lighting technologies.
+
+51. Does the airport use renewable energy?
+
+The use of renewable energy depends on the airport's approved energy strategy and installed infrastructure. Solar photovoltaic systems and other renewable-energy solutions can supplement conventional electricity sources where technically and economically viable.
+
+52. Can solar energy independently power the entire airport?
+
+This depends on the airport's electricity demand, available land or roof space, installed solar capacity, energy-storage arrangements and backup supply infrastructure.
+
+For most large international airports, solar energy is more likely to form part of a hybrid energy strategy rather than serve as the sole source of electricity.
+
+53. What is the importance of energy audits in an airport?
+
+Energy audits identify where and how electricity is consumed, highlight inefficient equipment and provide information for planning energy-saving investments.
+
+54. How does the Electrical Engineering Department contribute to airport environmental sustainability?
+
+The Department can support sustainability through energy-efficient installations, renewable energy integration, improved electrical equipment performance, energy monitoring and reduction of avoidable power losses.
+
+SECTION G: Questions relating to complaints, emergencies and service delivery
+
+55. What should I do if I experience an electrical emergency within the airport?
+
+Immediately alert airport security, airport operations or the nearest airport employee. Keep away from the affected equipment and do not attempt to handle the situation yourself.
+
+56. What should I do if I notice an electrical fire?
+
+Raise the alarm and notify airport emergency-response personnel immediately. Do not use water on electrical equipment that may still be energised. Only trained personnel should use the appropriate firefighting equipment and follow the airport's emergency procedures.
+
+57. How long does it take the Electrical Engineering Department to resolve a reported fault?
+
+Resolution time depends on the severity of the fault, the equipment involved, availability of replacement parts, safety requirements and the operational impact.
+
+Emergency and safety-related faults should receive priority in accordance with approved response procedures.
+
+58. Can passengers request compensation for losses arising from electrical interruptions?
+
+Compensation matters are determined by the applicable airport policies, service agreements and relevant legal or regulatory provisions. Passengers should submit such claims through the airport's official customer-service channels.
+
+59. How can airport users make suggestions for improving electrical services?
+
+Suggestions and complaints may be submitted through the airport information desk, customer-service office, official complaint channels or other designated feedback platforms.
+
+60. What is the Department's commitment to airport users?
+
+The Electrical Engineering Department is committed to providing safe, reliable and efficient electrical infrastructure that supports airport operations, passenger comfort, operational continuity and the overall airport experience.
+
+SECTION H: Additional FAQs that demonstrate the Department's technical responsibilities
+
+These questions may be particularly useful for airline representatives, airport management, technical consultants, contractors and other stakeholders.
+
+No.
+
+Frequently asked question
+
+Suggested response
+
+61
+
+What is the difference between an electrical substation and a power house?
+
+A substation is primarily used for electrical transformation, switching, protection and distribution. A power house may accommodate generators and associated power-generation equipment.
+
+62
+
+What happens when a transformer develops a fault?
+
+The affected transformer is assessed and isolated where necessary. Alternative supply arrangements may be implemented subject to network capacity and approved switching procedures.
+
+63
+
+Why does the airport sometimes use generators instead of the national grid?
+
+Generators may provide standby or supplementary electricity when the grid is unavailable, unreliable or insufficient for the airport's operational requirements.
+
+64
+
+What is power factor correction?
+
+It is the process of improving the power factor of an electrical installation, often through suitable capacitor banks or other equipment, to improve electrical efficiency and reduce certain network losses.
+
+65
+
+What is an electrical load schedule?
+
+It is a technical record of the electrical loads connected or proposed for connection to a distribution system, used in planning and assessing capacity.
+
+66
+
+Why are electrical cables sometimes replaced?
+
+Cables may require replacement because of insulation deterioration, physical damage, overheating, ageing or inadequate capacity.
+
+67
+
+What is an electrical protection system?
+
+It consists of devices such as circuit breakers, fuses and protective relays designed to detect abnormal electrical conditions and isolate affected circuits.
+
+68
+
+Why is redundancy important in airport power systems?
+
+Redundancy provides alternative equipment or supply paths that may help maintain essential services when a component fails.
+
+69
+
+What is an Automatic Transfer Switch (ATS)?
+
+An ATS automatically transfers designated electrical loads between available power sources according to its configuration and operating settings.
+
+70
+
+What is a power-quality problem?
+
+It refers to disturbances such as voltage fluctuations, harmonics, transients, frequency variations and other deviations that can affect electrical equipment performance.

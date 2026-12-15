@@ -4,23 +4,49 @@ import { randomUUID } from 'node:crypto';
 import { pool } from '../config/database';
 import { upsertDocumentChunks, deleteDocumentChunks } from '../services/knowledgeBase';
 
-// Seeds repo-tracked documents (knowledge/*.txt) into the knowledge base.
-// Idempotent: each document has a stable slug, and re-running replaces its
-// previous chunks, so this is also how to refresh a document after editing
-// the file. Requires the same env as the server (DATABASE_URL, CHROMA_URL,
-// OLLAMA_BASE_URL for embeddings).
-const DOCUMENTS = [
-  {
-    slug: 'faan-passenger-faq',
-    title: 'FAAN Passenger FAQ (Customer Service Department)',
-    file: 'faan-passenger-faq.txt',
-  },
-];
+// Seeds every repo-tracked text document (knowledge/*.txt) into the knowledge base.
+// Idempotent: each document has a stable slug derived from its filename, and
+// re-running replaces its previous chunks. Requires the same env as the server
+// (DATABASE_URL, CHROMA_URL, and embedding backend settings).
+const TITLE_OVERRIDES: Record<string, string> = {
+  'faan-passenger-faq.txt': 'FAAN Passenger FAQ (Customer Service Department)',
+};
+
+function slugify(filename: string): string {
+  return filename
+    .replace(/\.txt$/i, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function titleFor(filename: string): string {
+  if (TITLE_OVERRIDES[filename]) return TITLE_OVERRIDES[filename];
+  return filename
+    .replace(/\.txt$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 async function seedKnowledgeBase(): Promise<void> {
   try {
-    for (const doc of DOCUMENTS) {
-      const text = fs.readFileSync(path.join(__dirname, '../../knowledge', doc.file), 'utf8');
+    const knowledgeDir = path.join(__dirname, '../../knowledge');
+    const documents = fs
+      .readdirSync(knowledgeDir)
+      .filter((filename) => filename.toLowerCase().endsWith('.txt'))
+      .sort()
+      .map((filename) => ({
+        slug: slugify(filename),
+        title: titleFor(filename),
+        file: filename,
+      }));
+
+    if (documents.length === 0) {
+      throw new Error(`No knowledge text files found in ${knowledgeDir}`);
+    }
+
+    for (const doc of documents) {
+      const text = fs.readFileSync(path.join(knowledgeDir, doc.file), 'utf8');
 
       const existing = await pool.query(
         `SELECT id, chunk_count FROM knowledge_base_documents WHERE slug = $1`,

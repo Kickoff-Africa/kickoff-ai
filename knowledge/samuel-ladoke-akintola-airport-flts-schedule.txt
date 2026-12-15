@@ -1,0 +1,61 @@
+SAMUEL LADOKE AKINTOLA AIRPORT-IBADAN
+
+SCHEDULE FLIGHTS
+
+AIRLINE
+
+FLIGHT NO
+
+ROUTE
+
+ETA
+
+ETD
+
+Air peace
+
+P47231/2
+
+ABV-IBA/IBA-ABV
+
+0900
+
+1020
+
+Air Peace
+
+P47331/2
+
+ABV-IBA/IBA-ABV
+
+1510
+
+1630
+
+Green Africa
+
+Q9342/3
+
+ABV-IBA/IBA-ABV
+
+0920
+
+1100
+
+Overland Airways
+
+OF1170/5
+
+IBA-ABV/ABV-IBA
+
+1100
+
+0900
+
+REMARKS
+
+Air peace operates everyday
+
+Green Africa Airways operates everyday
+
+Overland Airways operates only on Tuesday, Thursday and Saturday
