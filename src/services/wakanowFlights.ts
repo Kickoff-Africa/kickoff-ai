@@ -27,6 +27,13 @@ type ConversationMessage = { role: 'user' | 'assistant'; content: string };
 
 let queuePromise: Promise<PQueue> | null = null;
 
+function isFlightSearchPrompt(content: string): boolean {
+  return content.includes('To search live flight options') ||
+    (/\bfares?\b/i.test(content) &&
+      /\b(date|one-way|return|adult|passenger|airport|route)\b/i.test(content) &&
+      /\b(search|need|provide|share|traveling|travelling)\b/i.test(content));
+}
+
 async function getBrowserQueue(): Promise<PQueue> {
   if (!queuePromise) {
     queuePromise = dynamicImport('p-queue').then(
@@ -37,15 +44,21 @@ async function getBrowserQueue(): Promise<PQueue> {
 }
 
 function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
-  const latestAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
-  return latestAssistant?.content.includes('To search live flight options') ?? false;
+  return messages
+    .filter((message) => message.role === 'assistant')
+    .slice(-3)
+    .some((message) => isFlightSearchPrompt(message.content));
+}
+
+function isFlightStatusQuestion(content: string): boolean {
+  return /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|delayed flight|flight delayed|has .* landed|has .* arrived|flight cancelled)\b/i.test(content);
 }
 
 export function isLiveFlightRequest(
   content: string,
   messages: ConversationMessage[],
 ): boolean {
-  if (/\b(flight status|delayed flight|flight delayed|has .* landed|has .* arrived|flight cancelled)\b/i.test(content)) {
+  if (isFlightStatusQuestion(content)) {
     return false;
   }
 
@@ -62,7 +75,16 @@ function validDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function extractDates(text: string): string[] {
+function localDate(value: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Lagos',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(value);
+}
+
+function extractDates(text: string, now: Date): string[] {
   const dates: string[] = [];
   const seen = new Set<string>();
 
@@ -93,13 +115,46 @@ function extractDates(text: string): string[] {
     if (month) addDate(Number(match[3]), month, Number(match[1]));
   }
 
+  const relativeDate = text.match(/\b(today|tomorrow)\b/i)?.[1]?.toLowerCase();
+  if (relativeDate) {
+    const date = new Date(`${localDate(now)}T00:00:00.000Z`);
+    if (relativeDate === 'tomorrow') date.setUTCDate(date.getUTCDate() + 1);
+    addDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+  }
+
   return dates.sort();
 }
 
 function extractAirportPair(text: string): { origin?: string; destination?: string } {
   const explicitPair = text.match(/\b([A-Z]{3})\s*(?:to|→|[-–])\s*([A-Z]{3})\b/i);
-  if (explicitPair) {
+  if (explicitPair && !(explicitPair[1].toLowerCase() === 'one' && explicitPair[2].toLowerCase() === 'way')) {
     return { origin: explicitPair[1].toUpperCase(), destination: explicitPair[2].toUpperCase() };
+  }
+
+  const cityCodes: Record<string, string> = {
+    abuja: 'ABV',
+    lagos: 'LOS',
+    'port harcourt': 'PHC',
+    enugu: 'ENU',
+    akure: 'AKR',
+    kano: 'KAN',
+    owerri: 'QOW',
+    benin: 'BNI',
+    edo: 'BNI',
+    ilorin: 'ILR',
+    kwara: 'ILR',
+    sokoto: 'SKO',
+    anambra: 'ANA',
+  };
+  const cityPattern = Object.keys(cityCodes).sort((a, b) => b.length - a.length).join('|');
+  const namedPair = text.match(
+    new RegExp(`\\b(?:from\\s+)?(${cityPattern})(?:\\s+state)?\\s+(?:to|→|[-–])\\s*(${cityPattern})(?:\\s+state)?\\b`, 'i'),
+  );
+  if (namedPair) {
+    return {
+      origin: cityCodes[namedPair[1].toLowerCase()],
+      destination: cityCodes[namedPair[2].toLowerCase()],
+    };
   }
 
   const origin = text.match(/\borigin\s*[:=]\s*([A-Z]{3})\b/i)
@@ -112,7 +167,7 @@ function extractAirportPair(text: string): { origin?: string; destination?: stri
   };
 }
 
-export function getFlightRequestState(messages: ConversationMessage[]):
+export function getFlightRequestState(messages: ConversationMessage[], now = new Date()):
   | { kind: 'not-flight' }
   | { kind: 'status-request' }
   | { kind: 'clarification'; response: string }
@@ -120,7 +175,7 @@ export function getFlightRequestState(messages: ConversationMessage[]):
   const latestUser = [...messages].reverse().find((message) => message.role === 'user');
   if (!latestUser) return { kind: 'not-flight' };
 
-  if (/\b(flight status|delayed flight|flight delayed|has .* landed|has .* arrived|flight cancelled)\b/i.test(latestUser.content)) {
+  if (isFlightStatusQuestion(latestUser.content)) {
     return { kind: 'status-request' };
   }
 
@@ -128,8 +183,7 @@ export function getFlightRequestState(messages: ConversationMessage[]):
 
   const latestPromptIndex = messages.reduce(
     (found, message, index) =>
-      message.role === 'assistant' &&
-      message.content.includes('To search live flight options')
+      message.role === 'assistant' && isFlightSearchPrompt(message.content)
         ? index
         : found,
     -1,
@@ -137,8 +191,9 @@ export function getFlightRequestState(messages: ConversationMessage[]):
   const latestRequestIndex = messages.reduce(
     (found, message, index) =>
       message.role === 'user' &&
-      /\b(flight|airfare|ticket)\b/i.test(message.content) &&
-      isLiveFlightRequest(message.content, [])
+      ((/\b(flight|airfare|ticket)\b/i.test(message.content) &&
+        isLiveFlightRequest(message.content, [])) ||
+        isFlightStatusQuestion(message.content))
         ? index
         : found,
     -1,
@@ -153,10 +208,12 @@ export function getFlightRequestState(messages: ConversationMessage[]):
     .join('\n');
 
   const pair = extractAirportPair(userText);
-  const dates = extractDates(userText);
+  const dates = extractDates(userText, now);
   const roundTrip = /\b(round[\s-]?trip|return(?:ing)?)\b/i.test(userText);
   const oneWay = /\bone[\s-]?way\b/i.test(userText);
   const adultsMatch = userText.match(/\b(\d+)\s*adults?\b/i);
+  const soloTraveler = /\b(?:alone|by myself|myself|solo|just me|traveling alone|travelling alone)\b/i.test(userText);
+  const adults = adultsMatch ? Number(adultsMatch[1]) : soloTraveler ? 1 : undefined;
   const childrenMatch = userText.match(/\b(\d+)\s*children?\b/i);
   const infantsMatch = userText.match(/\b(\d+)\s*infants?\b/i);
   const cabinMatch = userText.match(/\b(premium economy|business|first class|economy)\b/i);
@@ -171,14 +228,9 @@ export function getFlightRequestState(messages: ConversationMessage[]):
   if (dates.length === 0) missing.push('departure date (YYYY-MM-DD)');
   if (!roundTrip && !oneWay) missing.push('whether the trip is one-way or return');
   if (roundTrip && dates.length < 2) missing.push('return date (YYYY-MM-DD)');
-  if (!adultsMatch) missing.push('number of adults');
+  if (!adults) missing.push('number of adults');
 
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Africa/Lagos',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
+  const today = localDate(now);
   if (dates.some((date) => date < today)) missing.push('future travel dates');
 
   if (missing.length > 0) {
@@ -201,7 +253,7 @@ export function getFlightRequestState(messages: ConversationMessage[]):
     departureDate: dates[0],
     tripType: roundTrip ? 'round-trip' : 'one-way',
     ...(roundTrip ? { returnDate: dates[1] } : {}),
-    adults: Number(adultsMatch![1]),
+    adults: adults ?? 0,
     children: Number(childrenMatch?.[1] ?? 0),
     infants: Number(infantsMatch?.[1] ?? 0),
     cabin,
