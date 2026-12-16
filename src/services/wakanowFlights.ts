@@ -2,8 +2,7 @@ import type PQueue from 'p-queue';
 import { dynamicImport } from '../utils/dynamicImport';
 
 const WAKANOW_FLIGHTS_URL = 'https://www.wakanow.com/flights/';
-const WAKANOW_SEARCH_API_URL = 'https://flights.wakanow.com/api/flights/Search';
-const WAKANOW_RESULTS_API_URL = 'https://flights.wakanow.com/api/flights/SearchV2';
+const WAKANOW_RESULTS_HOST = 'flights.wakanow.com';
 const SEARCH_TIMEOUT_MS = 45_000;
 const MAX_SEARCH_ATTEMPTS = 2;
 
@@ -29,9 +28,17 @@ export type WakanowFlightResults = {
 type ConversationMessage = { role: 'user' | 'assistant'; content: string };
 
 class WakanowApiError extends Error {
-  constructor(message: string, readonly retryable: boolean) {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+    readonly statusCode?: number,
+  ) {
     super(message);
   }
+}
+
+export function isWakanowAccessDeniedError(error: unknown): boolean {
+  return error instanceof WakanowApiError && error.statusCode === 403;
 }
 
 let queuePromise: Promise<PQueue> | null = null;
@@ -320,80 +327,6 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   return { kind: 'ready', request };
 }
 
-type WakanowItinerary = {
-  Departure: string;
-  Destination: string;
-  DepartureDate: string;
-  Ticketclass: string;
-  ReturnDate?: string;
-};
-
-function providerDate(value: string): string {
-  const [year, month, day] = value.split('-');
-  return `${month}/${day}/${year}`;
-}
-
-function ticketClass(cabin: FlightSearchRequest['cabin']): string {
-  switch (cabin) {
-    case 'Premium Economy': return 'W';
-    case 'Business': return 'C';
-    case 'First Class': return 'F';
-    default: return 'Y';
-  }
-}
-
-function buildSearchPayload(request: FlightSearchRequest): Record<string, unknown> {
-  const flightSearchType = request.tripType === 'round-trip' ? 'Return' : 'Oneway';
-  const cabinClass = ticketClass(request.cabin);
-  const departureDate = providerDate(request.departureDate);
-  const itineraries: WakanowItinerary[] = [
-    {
-      Departure: request.origin,
-      Destination: request.destination,
-      DepartureDate: departureDate,
-      Ticketclass: cabinClass,
-      ...(request.returnDate ? { ReturnDate: providerDate(request.returnDate) } : {}),
-    },
-  ];
-
-  if (request.tripType === 'round-trip' && request.returnDate) {
-    itineraries.push({
-      Departure: request.destination,
-      Destination: request.origin,
-      DepartureDate: providerDate(request.returnDate),
-      Ticketclass: cabinClass,
-    });
-  }
-
-  const flightRequestView = {
-    FlightSearchType: flightSearchType,
-    Ticketclass: cabinClass,
-    FlexibleDateFlag: false,
-    Adults: request.adults,
-    Children: request.children,
-    Infants: request.infants,
-    GeographyId: 'NG',
-    TargetCurrency: 'NGN',
-    LanguageCode: 'en',
-    Itineraries: itineraries,
-    MultiDestination: [],
-  };
-
-  return {
-    FlightSearchType: flightSearchType,
-    Ticketclass: cabinClass,
-    FlexibleDateFlag: false,
-    Adults: request.adults,
-    Children: request.children,
-    Infants: request.infants,
-    GeographyId: 'NG',
-    TargetCurrency: 'NGN',
-    LanguageCode: 'en',
-    Itineraries: itineraries,
-    FlightRequestView: JSON.stringify(flightRequestView),
-  };
-}
-
 function buildResultsPageUrl(searchId: string, request: FlightSearchRequest): string {
   const airportNames: Record<string, string> = {
     ABV: 'Nnamdi Azikwe International Airport',
@@ -484,6 +417,90 @@ function formatFlightCombination(value: unknown): string | undefined {
   return itinerary.join('; ');
 }
 
+async function selectAirport(page: any, fieldIndex: number, code: string): Promise<void> {
+  const field = page.locator('.wk-location').nth(fieldIndex);
+  await field.locator('.wk-location__input').fill(code);
+  const matchingOption = field.locator('[role="option"]', {
+    hasText: new RegExp(`^${code}`),
+  });
+  await matchingOption.waitFor({ state: 'visible', timeout: 15_000 });
+  await matchingOption.click({ force: true });
+  const input = field.locator('.wk-location__input');
+  if (!(await input.inputValue()).toUpperCase().startsWith(`${code} -`)) {
+    await matchingOption.dispatchEvent('click');
+  }
+  await page.waitForFunction(
+    ({ index, code: expected }: { index: number; code: string }) => {
+      const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.wk-location__input'));
+      return inputs[index]?.value.toUpperCase().startsWith(`${expected} -`);
+    },
+    { index: fieldIndex, code },
+    { timeout: 10_000 },
+  );
+}
+
+async function selectCalendarDate(page: any, label: 'Departure' | 'Return', value: string): Promise<void> {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(date);
+  const monthTitle = `${monthName} ${date.getUTCFullYear()}`;
+
+  const dateField = page.locator('.wk-datepicker__field').filter({ hasText: label });
+  await dateField.click({ force: true });
+  const calendar = page.locator('.wk-datepicker__dropdown');
+  if (!(await calendar.isVisible())) await dateField.dispatchEvent('click');
+  await calendar.waitFor({ state: 'visible', timeout: 10_000 });
+  const monthLabel = calendar.locator('.wk-datepicker__month-label');
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const currentTitle = (await monthLabel.innerText()).trim();
+    if (currentTitle === monthTitle) break;
+
+    const currentMatch = currentTitle.match(/^([A-Za-z]+) (\d{4})$/);
+    if (!currentMatch) throw new Error(`Unexpected Wakanow calendar month: ${currentTitle}`);
+    const currentDate = new Date(`${currentMatch[1]} 1, ${currentMatch[2]}`);
+    const currentMonth = currentDate.getUTCFullYear() * 12 + currentDate.getUTCMonth();
+    const targetMonth = date.getUTCFullYear() * 12 + date.getUTCMonth();
+    const direction = targetMonth < currentMonth ? 'Previous month' : 'Next month';
+    const monthButton = page.getByRole('button', { name: direction });
+    await monthButton.click({ force: true });
+    if ((await monthLabel.innerText()).trim() === currentTitle) {
+      await monthButton.dispatchEvent('click');
+    }
+    await page.waitForFunction(
+      (previousTitle: string) =>
+        document.querySelector('.wk-datepicker__month-label')?.textContent?.trim() !== previousTitle,
+      currentTitle,
+      { timeout: 5_000 },
+    );
+  }
+
+  if ((await monthLabel.innerText()).trim() !== monthTitle) {
+    throw new Error(`Wakanow calendar did not reach ${monthTitle}`);
+  }
+
+  const day = String(date.getUTCDate());
+  const dayButton = calendar.locator('.wk-datepicker__day').filter({
+    hasText: new RegExp(`^\\s*${day}\\s*$`),
+  });
+  await dayButton.waitFor({ state: 'visible', timeout: 10_000 });
+  await dayButton.click({ force: true });
+  const selectedDate = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+  const selectedDateText = dateField.getByText(selectedDate, { exact: true });
+  if (!(await selectedDateText.isVisible())) await dayButton.dispatchEvent('click');
+  await selectedDateText.waitFor({ state: 'visible', timeout: 10_000 });
+}
+
+async function setTravellerCount(page: any, label: 'adult' | 'child' | 'infant', count: number): Promise<void> {
+  const buttonName = label === 'adult' ? 'Add adult' : label === 'child' ? 'Add child' : 'Add infant';
+  for (let i = 0; i < count; i++) {
+    await page.getByRole('button', { name: buttonName }).click({ force: true });
+  }
+}
+
 async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFlightResults> {
   const { chromium } = await dynamicImport('playwright');
   const browser = await chromium.launch({ headless: true });
@@ -495,54 +512,63 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       viewport: { width: 1440, height: 1100 },
     });
     await page.goto(WAKANOW_FLIGHTS_URL, {
-      waitUntil: 'domcontentloaded',
+      waitUntil: 'networkidle',
       timeout: SEARCH_TIMEOUT_MS,
     });
 
-    const searchResponse = await page.request.post(WAKANOW_SEARCH_API_URL, {
-      data: buildSearchPayload(request),
-      timeout: SEARCH_TIMEOUT_MS,
-      headers: {
-        accept: 'application/json, text/plain, */*',
-        origin: 'https://www.wakanow.com',
-        referer: WAKANOW_FLIGHTS_URL,
+    await page.getByRole('radio', {
+      name: request.tripType === 'round-trip' ? 'Round trip' : 'One way',
+    }).check({ force: true });
+    await page.locator('select').first().selectOption({ label: request.cabin });
+    await selectAirport(page, 0, request.origin);
+    await selectAirport(page, 1, request.destination);
+    await selectCalendarDate(page, 'Departure', request.departureDate);
+    if (request.tripType === 'round-trip' && request.returnDate) {
+      await selectCalendarDate(page, 'Return', request.returnDate);
+    }
+
+    await page.getByRole('button', { name: /Adult/ }).click({ force: true });
+    await setTravellerCount(page, 'adult', request.adults - 1);
+    await setTravellerCount(page, 'child', request.children);
+    await setTravellerCount(page, 'infant', request.infants);
+    await page.getByRole('button', { name: 'Done' }).click({ force: true });
+
+    const resultResponsePromise = page.waitForResponse(
+      (response: any) => {
+        const url = new URL(response.url());
+        if (url.hostname !== WAKANOW_RESULTS_HOST) return false;
+        if (/^\/api\/flights\/SearchV2\/[^/]+\/NGN$/i.test(url.pathname)) return true;
+        return url.pathname === '/api/flights/Search' &&
+          response.request().method() === 'POST' &&
+          !response.ok();
       },
-    });
-
-    if (!searchResponse.ok()) {
-      const body = await searchResponse.text();
-      throw new WakanowApiError(
-        `Flight search endpoint returned HTTP ${searchResponse.status()}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
-        searchResponse.status() === 429 || searchResponse.status() >= 500,
-      );
-    }
-
-    let searchId: unknown;
-    try {
-      searchId = await searchResponse.json();
-    } catch {
-      throw new WakanowApiError('Flight search endpoint returned an invalid search ID.', false);
-    }
-    if (typeof searchId !== 'string' || !searchId.trim()) {
-      throw new WakanowApiError('Flight search endpoint did not return a search ID.', false);
-    }
-
-    const resultsEndpoint = `${WAKANOW_RESULTS_API_URL}/${encodeURIComponent(searchId)}/NGN`;
-    const resultsResponse = await page.request.get(resultsEndpoint, {
-      timeout: SEARCH_TIMEOUT_MS,
-      headers: {
-        accept: 'application/json, text/plain, */*',
-        referer: WAKANOW_FLIGHTS_URL,
-      },
-    });
-
+      { timeout: SEARCH_TIMEOUT_MS },
+    );
+    const [resultsResponse] = await Promise.all([
+      resultResponsePromise,
+      page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
+    ]);
+    const resultsEndpoint = resultsResponse.url();
     if (!resultsResponse.ok()) {
       const body = await resultsResponse.text();
+      const status = resultsResponse.status();
+      const endpointType = new URL(resultsEndpoint).pathname === '/api/flights/Search'
+        ? 'Flight search'
+        : 'Flight results';
       throw new WakanowApiError(
-        `Flight results endpoint returned HTTP ${resultsResponse.status()}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
-        resultsResponse.status() === 429 || resultsResponse.status() >= 500,
+        status === 403
+          ? `${endpointType} endpoint denied the browser search (HTTP 403).`
+          : `${endpointType} endpoint returned HTTP ${status}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
+        status === 429 || status >= 500,
+        status,
       );
     }
+
+    const searchIdMatch = new URL(resultsEndpoint).pathname.match(/\/SearchV2\/([^/]+)\/NGN$/i);
+    if (!searchIdMatch) {
+      throw new WakanowApiError('Flight results request did not include a search ID.', false);
+    }
+    const searchId = decodeURIComponent(searchIdMatch[1]);
 
     let payload: unknown;
     try {

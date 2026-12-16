@@ -14,6 +14,7 @@ import { addUsage, getRemainingTokens } from '../services/access';
 import {
   formatWakanowResults,
   getFlightRequestState,
+  isWakanowAccessDeniedError,
   searchWakanowFlights,
 } from '../services/wakanowFlights';
 
@@ -601,11 +602,12 @@ messagesRouter.post(
           );
         } catch (err) {
           logger.error(
-            { err: (err as Error).message, conversationId },
+            { err: (err as Error).message, accessDenied: isWakanowAccessDeniedError(err), conversationId },
             'Wakanow flight search failed',
           );
-          directFlightReply =
-            'I couldn’t retrieve live flight options just now, so I can’t confirm current fares or availability. Please try again shortly.';
+          directFlightReply = isWakanowAccessDeniedError(err)
+            ? 'The live search service rejected this request from our server, so I couldn’t confirm current fares or availability. Please check directly with an airline or try again later.'
+            : 'I couldn’t retrieve live flight options just now, so I can’t confirm current fares or availability. Please try again shortly.';
         } finally {
           clearInterval(searchHeartbeat);
         }
