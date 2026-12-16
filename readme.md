@@ -51,6 +51,12 @@ npm run browser:install
 
 The browser install is required for Wakanow live fare searches. Run it in the application build environment so the matching Chromium binary is present at runtime. Wakanow may occasionally block automated browser sessions; in that case FAAN Assist reports that live results could not be retrieved rather than guessing.
 
+### Coolify Docker deployment
+
+The repository Dockerfile installs the Chromium revision required by the exact Playwright version in `package-lock.json`, along with its Linux libraries. In Coolify, select the Dockerfile build pack, set the Dockerfile path to `/Dockerfile`, and expose port `3000`. Redeploy after changing the Dockerfile or flight-search code.
+
+This makes Node.js, Playwright, and Chromium consistent between deployments. It cannot guarantee that an external flight site will return the same response from Coolify: the provider may reject or rate-limit requests based on the server's egress IP or network.
+
 ### Configuration
 
 ```bash

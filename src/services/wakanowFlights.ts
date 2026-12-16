@@ -4,6 +4,7 @@ import { dynamicImport } from '../utils/dynamicImport';
 const WAKANOW_FLIGHTS_URL = 'https://www.wakanow.com/flights/';
 const SEARCH_TIMEOUT_MS = 45_000;
 const NAVIGATION_TIMEOUT_MS = 20_000;
+const MAX_SEARCH_ATTEMPTS = 2;
 
 export type FlightSearchRequest = {
   origin: string;
@@ -25,6 +26,8 @@ export type WakanowFlightResults = {
 };
 
 type ConversationMessage = { role: 'user' | 'assistant'; content: string };
+
+class WakanowSearchRejectedError extends Error {}
 
 let queuePromise: Promise<PQueue> | null = null;
 
@@ -453,7 +456,7 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
             document.querySelectorAll('main article, [class*="flight-card"]'),
           ).some((card) => (card.textContent ?? '').trim().length > 0);
           return hasFlightCards ||
-            /no flights found|\b\d+\s+flights?\s+found\b/i.test(document.body.innerText);
+            /no flights found|\b\d+\s+flights?\s+found\b|search failed\.?\s+please go back and try again/i.test(document.body.innerText);
         },
         { timeout: SEARCH_TIMEOUT_MS },
       );
@@ -471,6 +474,12 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
         `flight cards: ${pageState.flightCardCount}; page text: ${pageState.bodyText}`,
       );
     }
+
+    const pageText = await page.locator('body').innerText();
+    if (/search failed\.?\s+please go back and try again/i.test(pageText)) {
+      throw new WakanowSearchRejectedError('The provider displayed “Search failed. Please go back and try again.”');
+    }
+
     validateResultsUrl(page.url(), request);
 
     const flights = await page.locator('main article').evaluateAll((articles: Element[]) =>
@@ -490,7 +499,19 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
 
 export async function searchWakanowFlights(request: FlightSearchRequest): Promise<WakanowFlightResults> {
   const queue = await getBrowserQueue();
-  return queue.add(() => runWakanowSearch(request)) as Promise<WakanowFlightResults>;
+  return queue.add(async () => {
+    for (let attempt = 1; attempt <= MAX_SEARCH_ATTEMPTS; attempt++) {
+      try {
+        return await runWakanowSearch(request);
+      } catch (error) {
+        if (!(error instanceof WakanowSearchRejectedError) || attempt === MAX_SEARCH_ATTEMPTS) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      }
+    }
+    throw new Error('Flight search ended without a result.');
+  }) as Promise<WakanowFlightResults>;
 }
 
 export function formatWakanowResults(results: WakanowFlightResults): string {
