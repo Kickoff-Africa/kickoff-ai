@@ -3,7 +3,7 @@
 Read-only endpoints that power the FAAN Assist management dashboard.
 
 - **Base path:** `/analytics` (e.g. `https://api-faan.kickoff.africa/analytics/overview`)
-- **Auth:** none. CORS is open to all origins.
+- **Auth:** none. No API key, bearer token or login is needed, and no `Authorization` header should be sent. CORS is open to all origins.
 - **Method:** `GET` only. All responses are JSON.
 - **Time zone:** all days and hours are `Africa/Lagos`. Timestamps (`created_at`, `last_asked_at`, …) are ISO-8601 UTC.
 - **Data source:** one row per AI reply, recorded by the web chat and WhatsApp bot. There is no history before the `010_ai_interactions` migration was deployed.
