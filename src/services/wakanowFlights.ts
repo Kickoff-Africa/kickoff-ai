@@ -370,18 +370,21 @@ async function selectAirport(page: any, fieldIndex: number, code: string): Promi
   });
   await matchingOption.waitFor({ state: 'visible', timeout: 15_000 });
   await matchingOption.click({ force: true });
-  const input = field.locator('.wk-location__input');
-  if (!(await input.inputValue()).toUpperCase().startsWith(`${code} -`)) {
-    await matchingOption.dispatchEvent('click');
-  }
-  await page.waitForFunction(
+  const airportSelected = (): Promise<unknown> => page.waitForFunction(
     ({ index, code: expected }: { index: number; code: string }) => {
       const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.wk-location__input'));
       return inputs[index]?.value.toUpperCase().startsWith(`${expected} -`);
     },
     { index: fieldIndex, code },
-    { timeout: 10_000 },
+    { timeout: 5_000 },
   );
+  try {
+    await airportSelected();
+  } catch {
+    // The click may not have registered; retry once with a synthetic click if the option is still there.
+    if (await matchingOption.count()) await matchingOption.dispatchEvent('click', undefined, { timeout: 5_000 });
+    await airportSelected();
+  }
 }
 
 async function selectCalendarDate(page: any, label: 'Departure' | 'Return', value: string): Promise<void> {
@@ -573,25 +576,22 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       throw error;
     }
 
-    const scraped = await page.evaluate((max: number) => {
-      const clean = (value: string | null | undefined): string =>
-        (value ?? '').replace(/\s+/g, ' ').trim();
+    const scraped = await page.evaluate(`(() => {
+      const max = ${MAX_FLIGHTS_REPORTED};
+      const text = (node) => ((node && node.textContent) || '').replace(/\\s+/g, ' ').trim();
       const cards = Array.from(document.querySelectorAll('.wk-flight-card')).slice(0, max);
       return {
-        countText: clean(document.querySelector('.wk-results__count')?.textContent),
+        countText: text(document.querySelector('.wk-results__count')),
         cards: cards.map((card) => ({
-          airline: clean(card.querySelector('.wk-flight-card__airline-name')?.textContent),
-          price: clean(card.querySelector('.wk-flight-card__pane-price')?.textContent),
-          legs: Array.from(card.querySelectorAll('.wk-flight-card__leg')).map((leg) =>
-            clean((leg as HTMLElement).innerText.replace(/\n+/g, ' · ')),
-          ),
-          baggage: Array.from(card.querySelectorAll('.wk-flight-card__bag-item')).map((item) =>
-            clean(item.textContent),
-          ),
-          refund: clean(card.querySelector('.wk-flight-card__refund-label')?.textContent),
+          airline: text(card.querySelector('.wk-flight-card__airline-name')),
+          price: text(card.querySelector('.wk-flight-card__pane-price')),
+          legs: Array.from(card.querySelectorAll('.wk-flight-card__leg-col')).map((leg) =>
+            leg.innerText.split('\\n').map((line) => line.trim()).filter(Boolean).join(' · ')),
+          baggage: Array.from(card.querySelectorAll('.wk-flight-card__bag-item')).map(text),
+          refund: text(card.querySelector('.wk-flight-card__refund-label')),
         })),
       };
-    }, MAX_FLIGHTS_REPORTED) as {
+    })()`) as {
       countText: string;
       cards: { airline: string; price: string; legs: string[]; baggage: string[]; refund: string }[];
     };
@@ -600,7 +600,7 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       .filter((card) => card.airline || card.legs.length > 0)
       .map((card) => {
         const itinerary = card.legs.join(' | ');
-        const extras = [...card.baggage, card.refund].filter(Boolean).join('; ');
+        const extras = card.refund;
         return `${[card.airline, itinerary].filter(Boolean).join(': ')}` +
           `${card.price ? ` — ${card.price}` : ''}${extras ? ` (${extras})` : ''}`;
       });
