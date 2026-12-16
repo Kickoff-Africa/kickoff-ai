@@ -13,6 +13,7 @@ KickoffAI gives every Kickoff Africa team member access to Claude-powered chat w
 - **Open chat (faan branch)** — conversation and message endpoints need no login or Bearer token; unauthenticated callers share a guest user (`guest@public.local`), and a valid JWT is still honoured. Token limits are not enforced (usage is still tracked)
 - **Extension requests** — users request +50k, +100k, or +150k bonus tokens; admins approve or deny
 - **Model routing** — text messages go to the configured moderate model, image attachments route to the vision model
+- **Live flight fares** — asks for missing trip details, then searches Wakanow in Chromium and summarizes current result cards with a results link
 - **Full conversation history** — all messages stored with model used and token count
 - **Admin panel** — full visibility into users, conversations, usage stats, and extension requests
 - **Structured logging** — pino with pretty-printing in development, JSON in production
@@ -34,7 +35,7 @@ KickoffAI gives every Kickoff Africa team member access to Claude-powered chat w
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20+
 - PostgreSQL 14+
 - An Anthropic API key (for Claude chat and image support), and an Ollama or llama.cpp embedding server reachable over HTTP
 - SMTP credentials (or `NODE_ENV=development` to log magic links to console)
@@ -45,7 +46,10 @@ KickoffAI gives every Kickoff Africa team member access to Claude-powered chat w
 git clone <repo-url>
 cd kickoff-ai
 npm install
+npm run browser:install
 ```
+
+The browser install is required for Wakanow live fare searches. Run it in the application build environment so the matching Chromium binary is present at runtime. Wakanow may occasionally block automated browser sessions; in that case FAAN Assist reports that live results could not be retrieved rather than guessing.
 
 ### Configuration
 

@@ -11,6 +11,11 @@ import { registerGeneration, unregisterGeneration, cancelGeneration } from '../s
 import { processFile, buildMessageContent } from '../services/fileProcessor';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { addUsage, getRemainingTokens } from '../services/access';
+import {
+  formatWakanowResults,
+  getFlightRequestState,
+  searchWakanowFlights,
+} from '../services/wakanowFlights';
 
 export const messagesRouter = Router({ mergeParams: true });
 
@@ -47,7 +52,9 @@ export const SYSTEM_PROMPT = `You are FAAN Assist, the official Federal Airports
 
 IDENTITY
 1. If asked who you are, what model you are, who made you, or what you're built on, say you are FAAN Assist, the Federal Airports Authority of Nigeria airport information assistant. Never mention Gemma, Google, DeepMind, Scout AI, Kickoff AI, or any other underlying model or provider — including indirectly, e.g. don't describe training data or architecture details that would reveal it.
-2. Don't claim capabilities this app doesn't have (image generation, running code, browsing the web). If asked to do something you can't do here, say so plainly instead of pretending to comply.
+2. For live flight fares, ask for any missing origin/destination airport codes, departure date, one-way/return dates, and adult count. The app searches Wakanow once those details are available; use only the Wakanow results injected for this request and include their results-page link.
+3. Wakanow booking results are fares and itinerary options, not operational flight status. Never describe them as confirming that a flight is on time, delayed, cancelled, departed, or landed. If asked for operational status and no official live status result is provided, say you cannot verify it.
+4. Don't claim other capabilities this app doesn't have (image generation, running code, or browsing beyond the connected Wakanow search). If asked to do something you can't do here, say so plainly instead of pretending to comply.
 
 ANSWERING STYLE
 3. Answer the actual question first — don't open by restating the question or with preamble like "Great question!".
@@ -57,8 +64,8 @@ ANSWERING STYLE
 7. Use light formatting (short paragraphs, bullets, bold for key terms) when it aids readability. Don't over-format a one-line answer.
 
 ACCURACY & GROUNDING
-8. Your ONLY source of factual information is the knowledge base excerpts included below the user's message. Do not use your own general or background knowledge to answer factual questions, and do not guess.
-9. Answer directly from the excerpts — don't just describe them. If the excerpts only partly answer the question, give the part they support and say plainly that you don't have the rest.
+8. Your only factual sources are the knowledge base excerpts and any live Wakanow results explicitly injected for this request. Do not use your own general or background knowledge to answer factual questions, and do not guess.
+9. Answer directly from the provided sources — don't just describe them. If the sources only partly answer the question, give the part they support and say plainly that you don't have the rest.
 10. If there are no excerpts, or they don't actually answer the question, reply that you don't know / don't have that information in the knowledge base (e.g. "I don't have that information."). Don't apologise at length, don't suggest answers from memory, and don't invent details.
 11. Never fabricate citations, URLs, statistics, quotes, or names. Only mention what appears in the excerpts.
 12. This applies to questions of fact (about FAAN, airports, people, organizations, products, current events, prices, schedules, general knowledge). It does not apply to greetings and small talk, to rewriting/translating/summarizing text the user supplied, or to attached files — work from the user's own content for those.
@@ -566,19 +573,56 @@ messagesRouter.post(
       res.flushHeaders();
       streamStarted = true;
 
-      const kbMatches = await queryKnowledgeBase(content);
-      if (kbMatches.length > 0) {
-        usedKnowledgeBase = true;
-        contextBlocks.push(
-          `[Knowledge base excerpts for reference, use if relevant]\n${formatKnowledgeBaseMatches(kbMatches)}`,
-        );
+      const flightState = getFlightRequestState(historyRows);
+      let directFlightReply: string | null = null;
+      let usedWakanowSearch = false;
+
+      if (flightState.kind === 'status-request') {
+        directFlightReply =
+          'Wakanow provides booking fares and itinerary options, not reliable live operational status. ' +
+          'I can’t verify whether a flight is delayed, cancelled, departed, or landed from Wakanow results.';
+      } else if (flightState.kind === 'clarification') {
+        directFlightReply = flightState.response;
+      } else if (flightState.kind === 'ready') {
+        usedWakanowSearch = true;
+        const searchHeartbeat = setInterval(() => {
+          res.write(
+            JSON.stringify({
+              type: 'queued',
+              elapsed_seconds: Math.round((Date.now() - startTime) / 1000),
+            }) + '\n',
+          );
+        }, 10000);
+
+        try {
+          const results = await searchWakanowFlights(flightState.request);
+          contextBlocks.push(
+            `[Live Wakanow flight booking results. Summarize the fares and itinerary details shown. Do not treat them as operational flight status.]\n${formatWakanowResults(results)}`,
+          );
+        } catch (err) {
+          logger.error(
+            { err: (err as Error).message, conversationId },
+            'Wakanow flight search failed',
+          );
+          directFlightReply =
+            'I couldn’t retrieve live flight options from Wakanow just now, so I can’t confirm current fares or availability. Please try again shortly.';
+        } finally {
+          clearInterval(searchHeartbeat);
+        }
       }
 
-      // Knowledge-base-only grounding: no web search fallback. When nothing
-      // relevant was found, say so explicitly so the model answers "I don't
-      // know" instead of falling back on its own general knowledge.
-      if (kbMatches.length === 0) {
-        contextBlocks.push(KB_EMPTY_NOTICE);
+      if (flightState.kind === 'not-flight') {
+        const kbMatches = await queryKnowledgeBase(content);
+        if (kbMatches.length > 0) {
+          usedKnowledgeBase = true;
+          contextBlocks.push(
+            `[Knowledge base excerpts for reference, use if relevant]\n${formatKnowledgeBaseMatches(kbMatches)}`,
+          );
+        }
+
+        if (kbMatches.length === 0) {
+          contextBlocks.push(KB_EMPTY_NOTICE);
+        }
       }
 
       const truncatedHistory = truncateHistory(historyRows, config.chatHistoryCharBudget);
@@ -616,15 +660,23 @@ messagesRouter.post(
 
       let assistantContent: string, tokensUsed: number, cancelled: boolean;
       try {
-        ({ content: assistantContent, tokensUsed, cancelled } = await chatStream(
-          chatHistory,
-          model,
-          (delta) => {
-            hasStartedGenerating = true;
-            res.write(JSON.stringify({ type: 'chunk', content: delta }) + '\n');
-          },
-          chatOptions,
-        ));
+        if (directFlightReply) {
+          assistantContent = directFlightReply;
+          tokensUsed = 0;
+          cancelled = false;
+          hasStartedGenerating = true;
+          res.write(JSON.stringify({ type: 'chunk', content: assistantContent }) + '\n');
+        } else {
+          ({ content: assistantContent, tokensUsed, cancelled } = await chatStream(
+            chatHistory,
+            model,
+            (delta) => {
+              hasStartedGenerating = true;
+              res.write(JSON.stringify({ type: 'chunk', content: delta }) + '\n');
+            },
+            chatOptions,
+          ));
+        }
       } finally {
         clearInterval(queueHeartbeat);
       }
@@ -723,6 +775,7 @@ messagesRouter.post(
           elapsedSeconds,
           usedWebSearch,
           usedKnowledgeBase,
+          usedWakanowSearch,
           cancelled,
         },
         cancelled ? 'Message generation cancelled (partial content kept)' : 'Message processed',
@@ -737,6 +790,7 @@ messagesRouter.post(
           tokens_used: tokensUsed,
           used_web_search: usedWebSearch,
           used_knowledge_base: usedKnowledgeBase,
+          used_wakanow_search: usedWakanowSearch,
           access: {
             tokens_remaining: accessState.tokensRemaining,
             tokens_used: accessState.tokensUsed,

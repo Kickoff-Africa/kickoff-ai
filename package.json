@@ -10,6 +10,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "seed": "tsx src/db/seed.ts",
     "seed:kb": "tsx src/db/seedKnowledgeBase.ts",
+    "browser:install": "playwright install chromium",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -28,6 +29,7 @@
     "multer": "^2.2.0",
     "node-cron": "^4.6.0",
     "p-queue": "^9.3.3",
+    "playwright": "^1.56.1",
     "pg": "^8.22.0",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",

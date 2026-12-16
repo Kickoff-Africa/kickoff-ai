@@ -1,0 +1,382 @@
+import type PQueue from 'p-queue';
+import { dynamicImport } from '../utils/dynamicImport';
+
+const WAKANOW_FLIGHTS_URL = 'https://www.wakanow.com/flights/';
+const SEARCH_TIMEOUT_MS = 90_000;
+
+export type FlightSearchRequest = {
+  origin: string;
+  destination: string;
+  departureDate: string;
+  tripType: 'one-way' | 'round-trip';
+  returnDate?: string;
+  adults: number;
+  children: number;
+  infants: number;
+  cabin: 'Economy' | 'Premium Economy' | 'Business' | 'First Class';
+};
+
+export type WakanowFlightResults = {
+  url: string;
+  checkedAt: string;
+  flights: string[];
+  noFlights: boolean;
+};
+
+type ConversationMessage = { role: 'user' | 'assistant'; content: string };
+
+let queuePromise: Promise<PQueue> | null = null;
+
+async function getBrowserQueue(): Promise<PQueue> {
+  if (!queuePromise) {
+    queuePromise = dynamicImport('p-queue').then(
+      ({ default: PQueueCtor }) => new PQueueCtor({ concurrency: 1 }),
+    );
+  }
+  return queuePromise;
+}
+
+function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
+  const latestAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
+  return latestAssistant?.content.includes('To search live flight options on Wakanow') ?? false;
+}
+
+export function isLiveFlightRequest(
+  content: string,
+  messages: ConversationMessage[],
+): boolean {
+  if (/\b(flight status|delayed flight|flight delayed|has .* landed|has .* arrived|flight cancelled)\b/i.test(content)) {
+    return false;
+  }
+
+  const explicitRequest =
+    /\b(live|current|today|tomorrow|latest|available|availability|fare|fares|price|prices|book|booking|search|compare)\b.{0,40}\bflight(s)?\b/i.test(content) ||
+    /\bflight(s)?\b.{0,40}\b(info|information|fare|fares|price|prices|availability|available)\b/i.test(content) ||
+    /\b(find|need|want|show|get|looking for)\b.{0,30}\bflight(s)?\b/i.test(content);
+
+  return explicitRequest || isPendingFlightConversation(messages);
+}
+
+function validDate(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function extractDates(text: string): string[] {
+  const dates: string[] = [];
+  const seen = new Set<string>();
+
+  const addDate = (year: number, month: number, day: number): void => {
+    const value = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (validDate(value) && !seen.has(value)) {
+      seen.add(value);
+      dates.push(value);
+    }
+  };
+
+  for (const match of text.matchAll(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g)) {
+    addDate(Number(match[1]), Number(match[2]), Number(match[3]));
+  }
+
+  for (const match of text.matchAll(/\b(\d{1,2})[/.](\d{1,2})[/.](20\d{2})\b/g)) {
+    addDate(Number(match[3]), Number(match[2]), Number(match[1]));
+  }
+
+  const monthNames = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+  const monthIndex = new Map([
+    ['jan', 1], ['feb', 2], ['mar', 3], ['apr', 4], ['may', 5], ['jun', 6],
+    ['jul', 7], ['aug', 8], ['sep', 9], ['oct', 10], ['nov', 11], ['dec', 12],
+  ]);
+  const monthPattern = new RegExp(`\\b(\\d{1,2})\\s+(${monthNames})\\s+(20\\d{2})\\b`, 'gi');
+  for (const match of text.matchAll(monthPattern)) {
+    const month = monthIndex.get(match[2].slice(0, 3).toLowerCase());
+    if (month) addDate(Number(match[3]), month, Number(match[1]));
+  }
+
+  return dates.sort();
+}
+
+function extractAirportPair(text: string): { origin?: string; destination?: string } {
+  const explicitPair = text.match(/\b([A-Z]{3})\s*(?:to|→|[-–])\s*([A-Z]{3})\b/i);
+  if (explicitPair) {
+    return { origin: explicitPair[1].toUpperCase(), destination: explicitPair[2].toUpperCase() };
+  }
+
+  const origin = text.match(/\borigin\s*[:=]\s*([A-Z]{3})\b/i)
+    ?? text.match(/\bfrom\s+([A-Z]{3})\b/i);
+  const destination = text.match(/\bdestination\s*[:=]\s*([A-Z]{3})\b/i)
+    ?? text.match(/\bto\s+([A-Z]{3})\b/i);
+  return {
+    origin: origin?.[1].toUpperCase(),
+    destination: destination?.[1].toUpperCase(),
+  };
+}
+
+export function getFlightRequestState(messages: ConversationMessage[]):
+  | { kind: 'not-flight' }
+  | { kind: 'status-request' }
+  | { kind: 'clarification'; response: string }
+  | { kind: 'ready'; request: FlightSearchRequest } {
+  const latestUser = [...messages].reverse().find((message) => message.role === 'user');
+  if (!latestUser) return { kind: 'not-flight' };
+
+  if (/\b(flight status|delayed flight|flight delayed|has .* landed|has .* arrived|flight cancelled)\b/i.test(latestUser.content)) {
+    return { kind: 'status-request' };
+  }
+
+  if (!isLiveFlightRequest(latestUser.content, messages)) return { kind: 'not-flight' };
+
+  const latestPromptIndex = messages.reduce(
+    (found, message, index) =>
+      message.role === 'assistant' &&
+      message.content.includes('To search live flight options on Wakanow')
+        ? index
+        : found,
+    -1,
+  );
+  const latestRequestIndex = messages.reduce(
+    (found, message, index) =>
+      message.role === 'user' &&
+      /\b(flight|airfare|ticket)\b/i.test(message.content) &&
+      isLiveFlightRequest(message.content, [])
+        ? index
+        : found,
+    -1,
+  );
+  const start = latestPromptIndex >= 0
+    ? Math.max(0, latestRequestIndex)
+    : messages.length - 1;
+  const userText = messages
+    .slice(start)
+    .filter((message) => message.role === 'user')
+    .map((message) => message.content)
+    .join('\n');
+
+  const pair = extractAirportPair(userText);
+  const dates = extractDates(userText);
+  const roundTrip = /\b(round[\s-]?trip|return(?:ing)?)\b/i.test(userText);
+  const oneWay = /\bone[\s-]?way\b/i.test(userText);
+  const adultsMatch = userText.match(/\b(\d+)\s*adults?\b/i);
+  const childrenMatch = userText.match(/\b(\d+)\s*children?\b/i);
+  const infantsMatch = userText.match(/\b(\d+)\s*infants?\b/i);
+  const cabinMatch = userText.match(/\b(premium economy|business|first class|economy)\b/i);
+  const cabinValue = cabinMatch?.[1].toLowerCase();
+  const cabin = cabinValue === 'premium economy' ? 'Premium Economy'
+    : cabinValue === 'business' ? 'Business'
+      : cabinValue === 'first class' ? 'First Class'
+        : 'Economy';
+
+  const missing: string[] = [];
+  if (!pair.origin || !pair.destination) missing.push('departure and destination airport codes (for example, ABV to LOS)');
+  if (dates.length === 0) missing.push('departure date (YYYY-MM-DD)');
+  if (!roundTrip && !oneWay) missing.push('whether the trip is one-way or return');
+  if (roundTrip && dates.length < 2) missing.push('return date (YYYY-MM-DD)');
+  if (!adultsMatch) missing.push('number of adults');
+
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Lagos',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  if (dates.some((date) => date < today)) missing.push('future travel dates');
+
+  if (missing.length > 0) {
+    const optionalDefaults = [
+      childrenMatch ? null : 'children: 0',
+      infantsMatch ? null : 'infants: 0',
+      cabinMatch ? null : 'cabin: economy',
+    ].filter(Boolean).join(', ');
+    return {
+      kind: 'clarification',
+      response:
+        `To search live flight options on Wakanow, I need ${missing.join('; ')}. ` +
+        `Please send the details together. I’ll use ${optionalDefaults} unless you specify otherwise.`,
+    };
+  }
+
+  const request: FlightSearchRequest = {
+    origin: pair.origin!,
+    destination: pair.destination!,
+    departureDate: dates[0],
+    tripType: roundTrip ? 'round-trip' : 'one-way',
+    ...(roundTrip ? { returnDate: dates[1] } : {}),
+    adults: Number(adultsMatch![1]),
+    children: Number(childrenMatch?.[1] ?? 0),
+    infants: Number(infantsMatch?.[1] ?? 0),
+    cabin,
+  };
+
+  if (
+    request.origin === request.destination ||
+    request.adults < 1 ||
+    request.adults > 9 ||
+    request.children < 0 ||
+    request.infants < 0 ||
+    request.infants > request.adults ||
+    request.adults + request.children + request.infants > 9
+  ) {
+    return {
+      kind: 'clarification',
+      response: 'Please check the airport codes and traveller counts. The origin and destination must differ, and the total party size must be between 1 and 9.',
+    };
+  }
+
+  if (request.tripType === 'round-trip' && request.returnDate! <= request.departureDate) {
+    return {
+      kind: 'clarification',
+      response: 'The return date must be after the departure date. Please send the corrected dates in YYYY-MM-DD format.',
+    };
+  }
+
+  return { kind: 'ready', request };
+}
+
+async function selectAirport(page: any, fieldIndex: number, code: string): Promise<void> {
+  const field = page.locator('.wk-location').nth(fieldIndex);
+  await field.locator('.wk-location__input').fill(code);
+  const matchingOption = field.locator('[role="option"]', {
+    hasText: new RegExp(`^${code}`),
+  });
+  await matchingOption.waitFor({ state: 'visible', timeout: 15_000 });
+  await matchingOption.click({ force: true });
+  await page.waitForFunction(
+    ({ index, code: expected }: { index: number; code: string }) => {
+      const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.wk-location__input'));
+      return inputs[index]?.value.toUpperCase().startsWith(`${expected} -`);
+    },
+    { index: fieldIndex, code },
+    { timeout: 10_000 },
+  );
+}
+
+async function selectCalendarDate(page: any, label: 'Departure' | 'Return', value: string): Promise<void> {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const monthName = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(date);
+  const monthTitle = `${monthName} ${date.getUTCFullYear()}`;
+
+  await page.locator('.wk-datepicker__field').filter({ hasText: label }).click({ force: true });
+  const calendar = page.locator('.wk-datepicker__dropdown');
+  await calendar.waitFor({ state: 'visible', timeout: 10_000 });
+  const monthLabel = calendar.locator('.wk-datepicker__month-label');
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const currentTitle = (await monthLabel.innerText()).trim();
+    if (currentTitle === monthTitle) break;
+
+    const currentMatch = currentTitle.match(/^([A-Za-z]+) (\d{4})$/);
+    if (!currentMatch) throw new Error(`Unexpected Wakanow calendar month: ${currentTitle}`);
+    const currentDate = new Date(`${currentMatch[1]} 1, ${currentMatch[2]}`);
+    const currentMonth = currentDate.getUTCFullYear() * 12 + currentDate.getUTCMonth();
+    const targetMonth = date.getUTCFullYear() * 12 + date.getUTCMonth();
+    const direction = targetMonth < currentMonth ? 'Previous month' : 'Next month';
+    await page.getByRole('button', { name: direction }).click({ force: true });
+    await page.waitForFunction(
+      (previousTitle: string) =>
+        document.querySelector('.wk-datepicker__month-label')?.textContent?.trim() !== previousTitle,
+      currentTitle,
+      { timeout: 5_000 },
+    );
+  }
+
+  if ((await monthLabel.innerText()).trim() !== monthTitle) {
+    throw new Error(`Wakanow calendar did not reach ${monthTitle}`);
+  }
+
+  const day = String(date.getUTCDate());
+  await page.getByRole('button', { name: day, exact: true }).click({ force: true });
+  const selectedDate = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+  await page.getByText(selectedDate, { exact: true })
+    .waitFor({ state: 'visible', timeout: 10_000 });
+}
+
+async function setTravellerCount(page: any, label: 'adult' | 'child' | 'infant', count: number): Promise<void> {
+  const buttonName = label === 'adult' ? 'Add adult' : label === 'child' ? 'Add child' : 'Add infant';
+  for (let i = 0; i < count; i++) {
+    await page.getByRole('button', { name: buttonName }).click({ force: true });
+  }
+}
+
+async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFlightResults> {
+  const { chromium } = await dynamicImport('playwright');
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    const page = await browser.newPage({
+      locale: 'en-NG',
+      timezoneId: 'Africa/Lagos',
+      viewport: { width: 1440, height: 1100 },
+    });
+
+    await page.goto(WAKANOW_FLIGHTS_URL, {
+      waitUntil: 'networkidle',
+      timeout: SEARCH_TIMEOUT_MS,
+    });
+    await page.getByRole('radio', {
+      name: request.tripType === 'round-trip' ? 'Round trip' : 'One way',
+    }).check({ force: true });
+    await page.locator('select').first().selectOption({ label: request.cabin });
+    await selectAirport(page, 0, request.origin);
+    await selectAirport(page, 1, request.destination);
+    await selectCalendarDate(page, 'Departure', request.departureDate);
+    if (request.tripType === 'round-trip' && request.returnDate) {
+      await selectCalendarDate(page, 'Return', request.returnDate);
+    }
+
+    await page.getByRole('button', { name: /Adult/ }).click({ force: true });
+    await setTravellerCount(page, 'adult', request.adults - 1);
+    await setTravellerCount(page, 'child', request.children);
+    await setTravellerCount(page, 'infant', request.infants);
+    await page.getByRole('button', { name: 'Done' }).click({ force: true });
+
+    await Promise.all([
+      page.waitForURL(/\/flights\/results\//, { timeout: SEARCH_TIMEOUT_MS }),
+      page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
+    ]);
+
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('main article').length > 0 ||
+        /No flights found/i.test(document.body.innerText),
+      { timeout: SEARCH_TIMEOUT_MS },
+    );
+
+    const flights = await page.locator('main article').evaluateAll((articles: Element[]) =>
+      articles.slice(0, 5).map((article) => article.textContent?.replace(/\s+/g, ' ').trim() ?? ''),
+    );
+    return {
+      url: page.url(),
+      checkedAt: new Date().toISOString(),
+      flights: flights.filter(Boolean),
+      noFlights: flights.length === 0,
+    };
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function searchWakanowFlights(request: FlightSearchRequest): Promise<WakanowFlightResults> {
+  const queue = await getBrowserQueue();
+  return queue.add(() => runWakanowSearch(request)) as Promise<WakanowFlightResults>;
+}
+
+export function formatWakanowResults(results: WakanowFlightResults): string {
+  if (results.noFlights) {
+    return [
+      'Wakanow returned no flight results for this search.',
+      `Checked at: ${results.checkedAt}`,
+      `Search page: ${results.url}`,
+    ].join('\n');
+  }
+
+  return [
+    `Wakanow results checked at ${results.checkedAt}.`,
+    `Results page: ${results.url}`,
+    ...results.flights.map((flight, index) => `${index + 1}. ${flight}`),
+    'These are booking results and fares, not confirmation of operational status, delays, or cancellations.',
+  ].join('\n');
+}
