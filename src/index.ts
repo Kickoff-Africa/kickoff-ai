@@ -72,6 +72,23 @@ app.get('/docs', (_req, res) => {
   res.send(generateDocsHtml());
 });
 
+// Scalar API reference, rendered from the same OpenAPI spec as /docs.
+app.get('/reference', (_req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.send(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>KickoffAI API Reference</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script id="api-reference" data-url="/docs/spec.json"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>`);
+});
+
 // Serve docs client JS (separate file avoids template literal escaping issues)
 app.get('/docs/client.js', (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript');

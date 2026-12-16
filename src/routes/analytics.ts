@@ -312,9 +312,20 @@ function handler(name: string, fn: (req: Request, filters: Filters) => Promise<u
  *   get:
  *     tags: [Analytics]
  *     summary: Dashboard connection status
- *     description: Drives the "Connected / Not connected" badge.
- * *     responses:
- *       200: { description: "{ connected, total_interactions, last_interaction_at }" }
+ *     description: |
+ *       Drives the Connected / Not connected badge. No filters. Returns `connected: false` (still HTTP 200) if the database query fails.
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsStatus' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/status', async (_req, res) => {
   try {
@@ -332,16 +343,33 @@ analyticsRouter.get('/status', async (_req, res) => {
  *     tags: [Analytics]
  *     summary: Every dashboard widget in one response
  *     description: |
- *       Returns overview, trend, response performance, FAQs, unanswered questions, engagement,
- *       categories and the first page of interactions for the selected filters.
- * *     parameters:
- *       - { in: query, name: range, schema: { type: string, enum: [today, yesterday, 7d, 30d], default: 7d } }
- *       - { in: query, name: from, schema: { type: string, format: date }, description: "Inclusive, Africa/Lagos day. Overrides range." }
- *       - { in: query, name: to, schema: { type: string, format: date } }
- *       - { in: query, name: category, schema: { type: string }, description: "An enquiry category, or 'all'." }
+ *       Overview, trend, response performance, FAQs, unanswered questions, engagement, categories and the first page of interactions for the selected filters. FAQ and unanswered lists are fixed at 10 items.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *       - $ref: '#/components/parameters/AnalyticsInteractionStatus'
+ *       - $ref: '#/components/parameters/AnalyticsInteractionSearch'
+ *       - $ref: '#/components/parameters/AnalyticsPage'
+ *       - $ref: '#/components/parameters/AnalyticsPageSize'
  *     responses:
- *       200: { description: Dashboard data }
- *       400: { description: Invalid filter }
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsDashboard' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/dashboard', handler('dashboard', async (req, f) => {
   const [status, overview, trend, performance, faqs, unanswered, engagement, categories, interactions] =
@@ -371,11 +399,29 @@ analyticsRouter.get('/dashboard', handler('dashboard', async (req, f) => {
  *     tags: [Analytics]
  *     summary: AI interaction overview
  *     description: |
- *       AI interactions, unique users, successful/fallback responses and average response time,
- *       each with the previous period of equal length and the percentage change. Accepts the same
- *       range/from/to/category filters as /dashboard.
- * *     responses:
- *       200: { description: Overview metrics }
+ *       Interactions, unique users, successful and fallback responses and average response time, each compared with the previous period of equal length.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsOverview' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/overview', handler('overview', (_req, f) => getOverview(f)));
 
@@ -385,9 +431,30 @@ analyticsRouter.get('/overview', handler('overview', (_req, f) => getOverview(f)
  *   get:
  *     tags: [Analytics]
  *     summary: Interaction trend
- *     description: Interactions and unique users per day (per hour when the range is a single day), zero-filled.
- * *     responses:
- *       200: { description: "{ granularity, timezone, points: [{ bucket, interactions, unique_users }] }" }
+ *     description: |
+ *       Interactions and unique users per day (per hour when the range is a single day), zero-filled.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsTrend' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/trend', handler('trend', (_req, f) => getTrend(f)));
 
@@ -397,9 +464,30 @@ analyticsRouter.get('/trend', handler('trend', (_req, f) => getTrend(f)));
  *   get:
  *     tags: [Analytics]
  *     summary: Response performance
- *     description: How interactions were answered — successful, fallback, cancelled — with counts and percentages.
- * *     responses:
- *       200: { description: Response performance }
+ *     description: |
+ *       How interactions were answered: successful, fallback or cancelled, with counts and percentages.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsResponsePerformance' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/response-performance', handler('response-performance', (_req, f) => getResponsePerformance(f)));
 
@@ -409,9 +497,31 @@ analyticsRouter.get('/response-performance', handler('response-performance', (_r
  *   get:
  *     tags: [Analytics]
  *     summary: Frequently asked questions
- *     description: Most common questions (matched after lower-casing and stripping punctuation). Optional `limit` (default 10, max 50).
- * *     responses:
- *       200: { description: "[{ question, count, category, last_asked_at }]" }
+ *     description: |
+ *       Most common questions, matched after lower-casing and stripping punctuation. Question text is PII-scrubbed.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *       - $ref: '#/components/parameters/AnalyticsQuestionLimit'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { type: array, items: { $ref: '#/components/schemas/AnalyticsQuestion' } }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/faqs', handler('faqs', (req, f) => getQuestions(f, false, limitParam(req, 10, 50))));
 
@@ -421,9 +531,31 @@ analyticsRouter.get('/faqs', handler('faqs', (req, f) => getQuestions(f, false, 
  *   get:
  *     tags: [Analytics]
  *     summary: Unanswered questions
- *     description: Questions that received a fallback response, most frequent first. Optional `limit` (default 10, max 50).
- * *     responses:
- *       200: { description: "[{ question, count, category, last_asked_at }]" }
+ *     description: |
+ *       Questions that received a fallback response, most frequent first.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *       - $ref: '#/components/parameters/AnalyticsQuestionLimit'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { type: array, items: { $ref: '#/components/schemas/AnalyticsQuestion' } }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/unanswered', handler('unanswered', (req, f) => getQuestions(f, true, limitParam(req, 10, 50))));
 
@@ -433,9 +565,30 @@ analyticsRouter.get('/unanswered', handler('unanswered', (req, f) => getQuestion
  *   get:
  *     tags: [Analytics]
  *     summary: User engagement
- *     description: Unique users, interactions per user, successful responses and average response time.
- * *     responses:
- *       200: { description: Engagement metrics }
+ *     description: |
+ *       Unique users, interactions per user, successful responses and average response time. Anonymous visitors are counted by a non-reversible IP hash.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsEngagement' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/engagement', handler('engagement', (_req, f) => getEngagement(f)));
 
@@ -446,10 +599,29 @@ analyticsRouter.get('/engagement', handler('engagement', (_req, f) => getEngagem
  *     tags: [Analytics]
  *     summary: Common enquiry categories
  *     description: |
- *       Interaction count and share per enquiry category (ignores the category filter), plus
- *       `options`, the full list for the Enquiry category dropdown.
- * *     responses:
- *       200: { description: "{ total, categories: [{ category, count, percentage }], options }" }
+ *       Interaction count and share per category, plus `options` for the category dropdown. Ignores the `category` filter.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsCategories' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/categories', handler('categories', (_req, f) => getCategories(f)));
 
@@ -460,14 +632,32 @@ analyticsRouter.get('/categories', handler('categories', (_req, f) => getCategor
  *     tags: [Analytics]
  *     summary: Interactions table (metadata only)
  *     description: |
- *       Paginated list of interactions — ID, date/time, category, response status, response time.
- *       No personal information or message contents.
- * *     parameters:
- *       - { in: query, name: status, schema: { type: string, enum: [all, successful, fallback, cancelled], default: all } }
- *       - { in: query, name: search, schema: { type: string }, description: "Matches part of the interaction ID or the category." }
- *       - { in: query, name: page, schema: { type: integer, default: 1 } }
- *       - { in: query, name: limit, schema: { type: integer, default: 20, maximum: 100 } }
+ *       Paginated, newest first. No message contents or personal information.
+ *     security: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/AnalyticsRange'
+ *       - $ref: '#/components/parameters/AnalyticsFrom'
+ *       - $ref: '#/components/parameters/AnalyticsTo'
+ *       - $ref: '#/components/parameters/AnalyticsCategory'
+ *       - $ref: '#/components/parameters/AnalyticsInteractionStatus'
+ *       - $ref: '#/components/parameters/AnalyticsInteractionSearch'
+ *       - $ref: '#/components/parameters/AnalyticsPage'
+ *       - $ref: '#/components/parameters/AnalyticsPageSize'
  *     responses:
- *       200: { description: "{ data: [...], page, page_size, total }" }
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AnalyticsInteractions' }
+ *       400:
+ *         description: Invalid filter
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 analyticsRouter.get('/interactions', handler('interactions', (req, f) => getInteractions(req, f)));

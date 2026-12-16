@@ -22,6 +22,9 @@ const options: swaggerJsdoc.Options = {
       },
     },
     servers,
+    tags: [
+      { name: 'Analytics', description: 'FAAN Assist dashboard metrics. Public: no API key or token needed.' },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {
@@ -31,7 +34,218 @@ const options: swaggerJsdoc.Options = {
           description: 'JWT issued by POST /auth/verify after magic-link authentication',
         },
       },
+
+      parameters: {
+        AnalyticsRange: {
+          in: 'query', name: 'range',
+          schema: { type: 'string', enum: ['today', 'yesterday', '7d', '30d'], default: '7d' },
+          description: 'Preset period (Africa/Lagos days). Ignored when `from`/`to` are given.',
+        },
+        AnalyticsFrom: {
+          in: 'query', name: 'from',
+          schema: { type: 'string', format: 'date', example: '2026-12-10' },
+          description: 'First day, inclusive (YYYY-MM-DD, Africa/Lagos). Overrides `range`. Max span 366 days.',
+        },
+        AnalyticsTo: {
+          in: 'query', name: 'to',
+          schema: { type: 'string', format: 'date', example: '2026-12-16' },
+          description: 'Last day, inclusive. Defaults to `from`.',
+        },
+        AnalyticsCategory: {
+          in: 'query', name: 'category',
+          schema: { $ref: '#/components/schemas/EnquiryCategory' },
+          description: 'Only count this enquiry category. Omit (or `all`) for every category.',
+        },
+        AnalyticsQuestionLimit: {
+          in: 'query', name: 'limit',
+          schema: { type: 'integer', default: 10, minimum: 1, maximum: 50 },
+          description: 'Maximum number of questions to return.',
+        },
+        AnalyticsInteractionStatus: {
+          in: 'query', name: 'status',
+          schema: { type: 'string', enum: ['all', 'successful', 'fallback', 'cancelled'], default: 'all' },
+        },
+        AnalyticsInteractionSearch: {
+          in: 'query', name: 'search',
+          schema: { type: 'string' },
+          description: 'Case-insensitive match against part of the interaction ID or the category.',
+        },
+        AnalyticsPage: {
+          in: 'query', name: 'page',
+          schema: { type: 'integer', default: 1, minimum: 1 },
+        },
+        AnalyticsPageSize: {
+          in: 'query', name: 'limit',
+          schema: { type: 'integer', default: 20, minimum: 1, maximum: 100 },
+          description: 'Rows per page.',
+        },
+      },
       schemas: {
+        EnquiryCategory: {
+          type: 'string',
+          enum: [
+            'Flight information', 'Lost & found', 'Baggage', 'Parking & transport',
+            'Facilities & cleanliness', 'Special assistance', 'Security screening',
+            'Staff conduct', 'Charges & refunds', 'Other',
+          ],
+        },
+        AnalyticsMetric: {
+          type: 'object',
+          properties: {
+            value: { type: 'number', nullable: true, description: 'Null means no data ("Unavailable").', example: 50 },
+            previous: { type: 'number', nullable: true, description: 'Same metric for the previous period of equal length.', example: 70 },
+            change_pct: { type: 'number', nullable: true, description: 'Percentage change vs previous; null when previous is 0 or missing.', example: -28.6 },
+          },
+        },
+        AnalyticsCountShare: {
+          type: 'object',
+          properties: {
+            count: { type: 'integer', example: 38 },
+            percentage: { type: 'number', nullable: true, description: '0-100, one decimal; null when there are no interactions.', example: 76 },
+          },
+        },
+        AnalyticsStatus: {
+          type: 'object',
+          properties: {
+            connected: { type: 'boolean', example: true },
+            total_interactions: { type: 'integer', example: 1284 },
+            last_interaction_at: { type: 'string', format: 'date-time', nullable: true },
+          },
+        },
+        AnalyticsOverview: {
+          type: 'object',
+          properties: {
+            range: {
+              type: 'object',
+              properties: {
+                from: { type: 'string', format: 'date', example: '2026-12-10' },
+                to: { type: 'string', format: 'date', example: '2026-12-16' },
+                days: { type: 'integer', example: 7 },
+              },
+            },
+            previous_range: {
+              type: 'object',
+              properties: {
+                from: { type: 'string', format: 'date', example: '2026-12-03' },
+                to: { type: 'string', format: 'date', example: '2026-12-09' },
+              },
+            },
+            category: { allOf: [{ $ref: '#/components/schemas/EnquiryCategory' }], nullable: true },
+            metrics: {
+              type: 'object',
+              properties: {
+                ai_interactions: { $ref: '#/components/schemas/AnalyticsMetric' },
+                unique_users: { $ref: '#/components/schemas/AnalyticsMetric' },
+                successful_responses: { $ref: '#/components/schemas/AnalyticsMetric' },
+                fallback_responses: { $ref: '#/components/schemas/AnalyticsMetric' },
+                avg_response_time_ms: { $ref: '#/components/schemas/AnalyticsMetric' },
+              },
+            },
+          },
+        },
+        AnalyticsTrend: {
+          type: 'object',
+          properties: {
+            granularity: { type: 'string', enum: ['day', 'hour'], description: '"hour" when the range is a single day.' },
+            timezone: { type: 'string', example: 'Africa/Lagos' },
+            points: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  bucket: { type: 'string', description: 'YYYY-MM-DD, or YYYY-MM-DDTHH:mm (Lagos time) for hourly.', example: '2026-12-10' },
+                  interactions: { type: 'integer', example: 9 },
+                  unique_users: { type: 'integer', example: 9 },
+                },
+              },
+            },
+          },
+        },
+        AnalyticsResponsePerformance: {
+          type: 'object',
+          properties: {
+            total: { type: 'integer', example: 50 },
+            successful: { $ref: '#/components/schemas/AnalyticsCountShare' },
+            fallback: { $ref: '#/components/schemas/AnalyticsCountShare' },
+            cancelled: { $ref: '#/components/schemas/AnalyticsCountShare' },
+          },
+        },
+        AnalyticsQuestion: {
+          type: 'object',
+          properties: {
+            question: { type: 'string', description: 'One representative wording; emails/phone numbers scrubbed; max 500 chars.', example: 'Where are the toilets?' },
+            count: { type: 'integer', example: 7 },
+            category: { $ref: '#/components/schemas/EnquiryCategory' },
+            last_asked_at: { type: 'string', format: 'date-time' },
+          },
+        },
+        AnalyticsEngagement: {
+          type: 'object',
+          properties: {
+            unique_users: { type: 'integer', example: 22 },
+            interactions_per_user: { type: 'number', nullable: true, example: 2.27 },
+            successful_responses: { $ref: '#/components/schemas/AnalyticsCountShare' },
+            avg_response_time_ms: { type: 'integer', nullable: true, example: 2876 },
+          },
+        },
+        AnalyticsCategories: {
+          type: 'object',
+          properties: {
+            total: { type: 'integer', example: 50 },
+            categories: {
+              type: 'array',
+              description: 'All 10 categories, sorted by count descending.',
+              items: {
+                type: 'object',
+                properties: {
+                  category: { $ref: '#/components/schemas/EnquiryCategory' },
+                  count: { type: 'integer', example: 11 },
+                  percentage: { type: 'number', nullable: true, example: 22 },
+                },
+              },
+            },
+            options: {
+              type: 'array',
+              description: 'Full category list in dropdown order.',
+              items: { $ref: '#/components/schemas/EnquiryCategory' },
+            },
+          },
+        },
+        AnalyticsInteraction: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            created_at: { type: 'string', format: 'date-time' },
+            category: { $ref: '#/components/schemas/EnquiryCategory' },
+            response_status: { type: 'string', enum: ['successful', 'fallback', 'cancelled'] },
+            response_time_ms: { type: 'integer', example: 1110 },
+            channel: { type: 'string', enum: ['web', 'whatsapp'] },
+          },
+        },
+        AnalyticsInteractions: {
+          type: 'object',
+          properties: {
+            data: { type: 'array', items: { $ref: '#/components/schemas/AnalyticsInteraction' } },
+            page: { type: 'integer', example: 1 },
+            page_size: { type: 'integer', example: 20 },
+            total: { type: 'integer', description: 'Matching rows across all pages.', example: 120 },
+          },
+        },
+        AnalyticsDashboard: {
+          type: 'object',
+          properties: {
+            generated_at: { type: 'string', format: 'date-time' },
+            status: { $ref: '#/components/schemas/AnalyticsStatus' },
+            overview: { $ref: '#/components/schemas/AnalyticsOverview' },
+            trend: { $ref: '#/components/schemas/AnalyticsTrend' },
+            response_performance: { $ref: '#/components/schemas/AnalyticsResponsePerformance' },
+            frequently_asked_questions: { type: 'array', items: { $ref: '#/components/schemas/AnalyticsQuestion' } },
+            unanswered_questions: { type: 'array', items: { $ref: '#/components/schemas/AnalyticsQuestion' } },
+            user_engagement: { $ref: '#/components/schemas/AnalyticsEngagement' },
+            categories: { $ref: '#/components/schemas/AnalyticsCategories' },
+            interactions: { $ref: '#/components/schemas/AnalyticsInteractions' },
+          },
+        },
         Error: {
           type: 'object',
           properties: {
