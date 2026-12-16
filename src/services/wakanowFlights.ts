@@ -301,6 +301,30 @@ async function setTravellerCount(page: any, label: 'adult' | 'child' | 'infant',
   }
 }
 
+function validateResultsUrl(url: string, request: FlightSearchRequest): void {
+  const searchParams = new URL(url).searchParams;
+  const expectedParams: Record<string, string> = {
+    origin: request.origin,
+    destination: request.destination,
+    tripType: request.tripType,
+    cabin: request.cabin.toLowerCase().replace(/\s+/g, '-'),
+    departureDate: request.departureDate,
+    adults: String(request.adults),
+    children: String(request.children),
+    infants: String(request.infants),
+  };
+  if (request.tripType === 'round-trip' && request.returnDate) {
+    expectedParams.returnDate = request.returnDate;
+  }
+
+  const mismatches = Object.entries(expectedParams)
+    .filter(([key, value]) => searchParams.get(key) !== value)
+    .map(([key]) => key);
+  if (mismatches.length > 0) {
+    throw new Error(`Flight results URL did not match the requested ${mismatches.join(', ')}`);
+  }
+}
+
 async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFlightResults> {
   const { chromium } = await dynamicImport('playwright');
   const browser = await chromium.launch({ headless: true });
@@ -337,6 +361,7 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       page.waitForURL(/\/flights\/results\//, { timeout: SEARCH_TIMEOUT_MS }),
       page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
     ]);
+    validateResultsUrl(page.url(), request);
 
     await page.waitForFunction(
       () =>
