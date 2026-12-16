@@ -5,6 +5,7 @@ const WAKANOW_FLIGHTS_URL = 'https://www.wakanow.com/flights/';
 const WAKANOW_RESULTS_HOST = 'flights.wakanow.com';
 const SEARCH_TIMEOUT_MS = 45_000;
 const MAX_SEARCH_ATTEMPTS = 2;
+const MAX_FLIGHTS_REPORTED = 5;
 
 export type FlightSearchRequest = {
   origin: string;
@@ -23,6 +24,7 @@ export type WakanowFlightResults = {
   checkedAt: string;
   flights: string[];
   noFlights: boolean;
+  totalFound?: string;
 };
 
 type ConversationMessage = { role: 'user' | 'assistant'; content: string };
@@ -360,63 +362,6 @@ function buildResultsPageUrl(searchId: string, request: FlightSearchRequest): st
   return `https://www.wakanow.com/flights/results/${encodeURIComponent(searchId)}?${params}`;
 }
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
-function textField(record: Record<string, unknown>, key: string): string | undefined {
-  const value = record[key];
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
-}
-
-function formatTime(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  return value.match(/T(\d{2}:\d{2})/)?.[1] ?? value.match(/^(\d{2}:\d{2})/)?.[1] ?? value;
-}
-
-function formatFlightCombination(value: unknown): string | undefined {
-  const result = asRecord(value);
-  const combination = asRecord(result?.FlightCombination);
-  const flights = combination?.Flights;
-  if (!combination || !Array.isArray(flights)) return undefined;
-
-  const itinerary = flights.map((item) => {
-    const flight = asRecord(item);
-    if (!flight) return undefined;
-    const origin = textField(flight, 'DepartureCode');
-    const destination = textField(flight, 'ArrivalCode');
-    const airline = textField(flight, 'AirlineName') ?? textField(flight, 'Airline');
-    const number = textField(flight, 'Name');
-    const departure = formatTime(textField(flight, 'DepartureTime'));
-    const arrival = formatTime(textField(flight, 'ArrivalTime'));
-    if (!origin || !destination) return undefined;
-
-    const flightName = [airline, number].filter(Boolean).join(' ');
-    const times = departure && arrival ? `, ${departure}–${arrival}` : '';
-    const stops = typeof flight.Stops === 'number'
-      ? flight.Stops === 0 ? 'nonstop' : `${flight.Stops} stop${flight.Stops === 1 ? '' : 's'}`
-      : undefined;
-    return `${flightName ? `${flightName}: ` : ''}${origin} → ${destination}${times}${stops ? ` (${stops})` : ''}`;
-  }).filter((line): line is string => Boolean(line));
-
-  if (itinerary.length === 0) return undefined;
-
-  const price = asRecord(combination.Price);
-  const amount = price?.Amount;
-  const currency = textField(price ?? {}, 'CurrencyCode');
-  if (typeof amount === 'number' && Number.isFinite(amount) && currency && /^[A-Z]{3}$/.test(currency)) {
-    const formattedPrice = new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
-    return `${itinerary.join('; ')} — ${formattedPrice}`;
-  }
-  return itinerary.join('; ');
-}
-
 async function selectAirport(page: any, fieldIndex: number, code: string): Promise<void> {
   const field = page.locator('.wk-location').nth(fieldIndex);
   await field.locator('.wk-location__input').fill(code);
@@ -511,6 +456,20 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       timezoneId: 'Africa/Lagos',
       viewport: { width: 1440, height: 1100 },
     });
+    const trace: string[] = [];
+    const note = (entry: string): void => {
+      if (trace.length < 20) trace.push(entry);
+    };
+    page.on('requestfailed', (req: any) => {
+      if (req.url().includes(WAKANOW_RESULTS_HOST)) {
+        note(`FAILED ${req.method()} ${new URL(req.url()).pathname} ${req.failure()?.errorText ?? ''}`);
+      }
+    });
+    page.on('response', (res: any) => {
+      if (res.url().includes(WAKANOW_RESULTS_HOST)) {
+        note(`${res.status()} ${res.request().method()} ${new URL(res.url()).pathname}`);
+      }
+    });
     await page.goto(WAKANOW_FLIGHTS_URL, {
       waitUntil: 'networkidle',
       timeout: SEARCH_TIMEOUT_MS,
@@ -533,80 +492,128 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     await setTravellerCount(page, 'infant', request.infants);
     await page.getByRole('button', { name: 'Done' }).click({ force: true });
 
-    const resultResponsePromise = page.waitForResponse(
-      (response: any) => {
-        const url = new URL(response.url());
-        if (url.hostname !== WAKANOW_RESULTS_HOST) return false;
-        if (/^\/api\/flights\/SearchV2\/[^/]+\/NGN$/i.test(url.pathname)) return true;
-        return url.pathname === '/api/flights/Search' &&
-          response.request().method() === 'POST' &&
-          !response.ok();
-      },
-      { timeout: SEARCH_TIMEOUT_MS },
-    );
-    const [resultsResponse] = await Promise.all([
-      resultResponsePromise,
-      page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
-    ]);
-    const resultsEndpoint = resultsResponse.url();
-    if (!resultsResponse.ok()) {
-      const body = await resultsResponse.text();
-      const status = resultsResponse.status();
-      const endpointType = new URL(resultsEndpoint).pathname === '/api/flights/Search'
-        ? 'Flight search'
-        : 'Flight results';
-      throw new WakanowApiError(
-        status === 403
-          ? `${endpointType} endpoint denied the browser search (HTTP 403).`
-          : `${endpointType} endpoint returned HTTP ${status}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
-        status === 429 || status >= 500,
-        status,
-      );
-    }
+    // Step 1: run the search in the browser and capture the search ID, either from
+    // the page navigating to /flights/results/{id} or from the SearchV2 API call.
+    const idFromUrl = page
+      .waitForURL(/\/flights\/results\/[^/?]+/, { timeout: SEARCH_TIMEOUT_MS, waitUntil: 'commit' })
+      .then(() => {
+        const match = new URL(page.url()).pathname.match(/\/flights\/results\/([^/]+)/);
+        if (!match) throw new WakanowApiError('Results page URL did not include a search ID.', false);
+        return decodeURIComponent(match[1]);
+      });
+    const idFromApi = page
+      .waitForResponse(
+        (response: any) => {
+          const url = new URL(response.url());
+          if (url.hostname !== WAKANOW_RESULTS_HOST) return false;
+          if (/^\/api\/flights\/SearchV2\/[^/]+\/NGN$/i.test(url.pathname)) return true;
+          return url.pathname === '/api/flights/Search' &&
+            response.request().method() === 'POST' &&
+            !response.ok();
+        },
+        { timeout: SEARCH_TIMEOUT_MS },
+      )
+      .then(async (response: any) => {
+        const pathname = new URL(response.url()).pathname;
+        if (!response.ok()) {
+          const status = response.status();
+          const endpointType = pathname === '/api/flights/Search' ? 'Flight search' : 'Flight results';
+          const body = await response.text().catch(() => '');
+          throw new WakanowApiError(
+            status === 403
+              ? `${endpointType} endpoint denied the browser search (HTTP 403).`
+              : `${endpointType} endpoint returned HTTP ${status}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
+            status === 429 || status >= 500,
+            status,
+          );
+        }
+        const match = pathname.match(/\/SearchV2\/([^/]+)\/NGN$/i);
+        if (!match) throw new WakanowApiError('Flight results request did not include a search ID.', false);
+        return decodeURIComponent(match[1]);
+      });
 
-    const searchIdMatch = new URL(resultsEndpoint).pathname.match(/\/SearchV2\/([^/]+)\/NGN$/i);
-    if (!searchIdMatch) {
-      throw new WakanowApiError('Flight results request did not include a search ID.', false);
-    }
-    const searchId = decodeURIComponent(searchIdMatch[1]);
-
-    let payload: unknown;
+    let searchId: string;
     try {
-      payload = await resultsResponse.json();
-    } catch {
-      throw new WakanowApiError('Flight results endpoint returned invalid JSON.', false);
+      [searchId] = await Promise.all([
+        Promise.race([idFromUrl, idFromApi]),
+        page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
+      ]);
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        const alerts = await page
+          .locator('[role="alert"], .wk-error, .error')
+          .allInnerTexts()
+          .catch(() => [] as string[]);
+        throw new WakanowApiError(
+          `Timed out waiting for Wakanow search ID. page=${page.url()} ` +
+          `alerts=${JSON.stringify(alerts.slice(0, 3))} traffic=${JSON.stringify(trace)}`,
+          false,
+        );
+      }
+      throw error;
     }
 
-    const responseData = asRecord(payload);
-    if (!responseData) {
-      throw new WakanowApiError('Flight results endpoint returned an unexpected response.', false);
+    // Step 2: open the generated results page and scrape it.
+    const resultsUrl = buildResultsPageUrl(searchId, request);
+    await page.goto(resultsUrl, { waitUntil: 'domcontentloaded', timeout: SEARCH_TIMEOUT_MS });
+    try {
+      await page.waitForFunction(
+        () => Boolean(document.querySelector('.wk-flight-card')) ||
+          /\bno (?:flights?|results?)\b/i.test(document.body.innerText),
+        undefined,
+        { timeout: SEARCH_TIMEOUT_MS },
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        throw new WakanowApiError(
+          `Timed out waiting for flight cards on the results page. page=${page.url()} traffic=${JSON.stringify(trace)}`,
+          false,
+        );
+      }
+      throw error;
     }
-    if (responseData.HasResult === false) {
+
+    const scraped = await page.evaluate((max: number) => {
+      const clean = (value: string | null | undefined): string =>
+        (value ?? '').replace(/\s+/g, ' ').trim();
+      const cards = Array.from(document.querySelectorAll('.wk-flight-card')).slice(0, max);
       return {
-        url: buildResultsPageUrl(searchId, request),
-        checkedAt: new Date().toISOString(),
-        flights: [],
-        noFlights: true,
+        countText: clean(document.querySelector('.wk-results__count')?.textContent),
+        cards: cards.map((card) => ({
+          airline: clean(card.querySelector('.wk-flight-card__airline-name')?.textContent),
+          price: clean(card.querySelector('.wk-flight-card__pane-price')?.textContent),
+          legs: Array.from(card.querySelectorAll('.wk-flight-card__leg')).map((leg) =>
+            clean((leg as HTMLElement).innerText.replace(/\n+/g, ' · ')),
+          ),
+          baggage: Array.from(card.querySelectorAll('.wk-flight-card__bag-item')).map((item) =>
+            clean(item.textContent),
+          ),
+          refund: clean(card.querySelector('.wk-flight-card__refund-label')?.textContent),
+        })),
       };
-    }
+    }, MAX_FLIGHTS_REPORTED) as {
+      countText: string;
+      cards: { airline: string; price: string; legs: string[]; baggage: string[]; refund: string }[];
+    };
 
-    if (!Array.isArray(responseData.SearchFlightResults)) {
-      throw new WakanowApiError('Flight results response did not contain a results list.', false);
-    }
-
-    const flights = responseData.SearchFlightResults
-      .map(formatFlightCombination)
-      .filter((flight): flight is string => Boolean(flight))
-      .slice(0, 5);
-    if (responseData.SearchFlightResults.length > 0 && flights.length === 0) {
-      throw new WakanowApiError('Flight results had an unrecognized structure.', false);
+    const flights = scraped.cards
+      .filter((card) => card.airline || card.legs.length > 0)
+      .map((card) => {
+        const itinerary = card.legs.join(' | ');
+        const extras = [...card.baggage, card.refund].filter(Boolean).join('; ');
+        return `${[card.airline, itinerary].filter(Boolean).join(': ')}` +
+          `${card.price ? ` — ${card.price}` : ''}${extras ? ` (${extras})` : ''}`;
+      });
+    if (scraped.cards.length > 0 && flights.length === 0) {
+      throw new WakanowApiError('Flight results page had an unrecognized structure.', false);
     }
 
     return {
-      url: buildResultsPageUrl(searchId, request),
+      url: resultsUrl,
       checkedAt: new Date().toISOString(),
       flights,
       noFlights: flights.length === 0,
+      ...(scraped.countText ? { totalFound: scraped.countText } : {}),
     };
   } finally {
     await browser.close();
@@ -644,7 +651,7 @@ export function formatWakanowResults(results: WakanowFlightResults): string {
   }
 
   return [
-    `Live flight options checked at ${results.checkedAt}.`,
+    `Live flight options checked at ${results.checkedAt}${results.totalFound ? ` (${results.totalFound}; cheapest shown first)` : ''}.`,
     ...results.flights.map((flight, index) => `${index + 1}. ${flight}`),
     `To continue, open [these flight results](${results.url}), choose an itinerary, review the fare and passenger details, then follow the booking steps shown there.`,
     'These are booking results and fares, not confirmation of operational status, delays, or cancellations.',
