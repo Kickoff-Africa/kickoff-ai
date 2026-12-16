@@ -29,9 +29,9 @@ let queuePromise: Promise<PQueue> | null = null;
 
 function isFlightSearchPrompt(content: string): boolean {
   return content.includes('To search live flight options') ||
-    (/\bfares?\b/i.test(content) &&
-      /\b(date|one-way|return|adult|passenger|airport|route)\b/i.test(content) &&
-      /\b(search|need|provide|share|traveling|travelling)\b/i.test(content));
+    (/\b(fares?|flight options|fare search)\b/i.test(content) &&
+      /\b(departure date|travel date|one-way|return|number of adults)\b/i.test(content) &&
+      /\b(search|need|provide|share|tell me|give me|what date|to do that|if you'd like)\b/i.test(content));
 }
 
 async function getBrowserQueue(): Promise<PQueue> {
