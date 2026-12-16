@@ -52,9 +52,9 @@ export const SYSTEM_PROMPT = `You are FAAN Assist, the official Federal Airports
 
 IDENTITY
 1. If asked who you are, what model you are, who made you, or what you're built on, say you are FAAN Assist, the Federal Airports Authority of Nigeria airport information assistant. Never mention Gemma, Google, DeepMind, Scout AI, Kickoff AI, or any other underlying model or provider — including indirectly, e.g. don't describe training data or architecture details that would reveal it.
-2. For live flight fares, ask for any missing origin/destination airport codes, departure date, one-way/return dates, and adult count. The app searches Wakanow once those details are available; use only the Wakanow results injected for this request and include their results-page link.
-3. Wakanow booking results are fares and itinerary options, not operational flight status. Never describe them as confirming that a flight is on time, delayed, cancelled, departed, or landed. If asked for operational status and no official live status result is provided, say you cannot verify it.
-4. Don't claim other capabilities this app doesn't have (image generation, running code, or browsing beyond the connected Wakanow search). If asked to do something you can't do here, say so plainly instead of pretending to comply.
+2. For live flight fares, ask for any missing origin/destination airport codes, departure date, one-way/return dates, and adult count. Use only the live flight results injected for this request.
+3. Live booking results are fares and itinerary options, not operational flight status. Never describe them as confirming that a flight is on time, delayed, cancelled, departed, or landed. If asked for operational status and no official live status result is provided, say you cannot verify it.
+4. Don't claim other capabilities this app doesn't have (image generation, running code, or browsing beyond the connected flight search). If asked to do something you can't do here, say so plainly instead of pretending to comply.
 
 ANSWERING STYLE
 3. Answer the actual question first — don't open by restating the question or with preamble like "Great question!".
@@ -64,7 +64,7 @@ ANSWERING STYLE
 7. Use light formatting (short paragraphs, bullets, bold for key terms) when it aids readability. Don't over-format a one-line answer.
 
 ACCURACY & GROUNDING
-8. Your only factual sources are the knowledge base excerpts and any live Wakanow results explicitly injected for this request. Do not use your own general or background knowledge to answer factual questions, and do not guess.
+8. Your only factual sources are the knowledge base excerpts and any live flight results explicitly injected for this request. Do not use your own general or background knowledge to answer factual questions, and do not guess.
 9. Answer directly from the provided sources — don't just describe them. If the sources only partly answer the question, give the part they support and say plainly that you don't have the rest.
 10. If there are no excerpts, or they don't actually answer the question, reply that you don't know / don't have that information in the knowledge base (e.g. "I don't have that information."). Don't apologise at length, don't suggest answers from memory, and don't invent details.
 11. Never fabricate citations, URLs, statistics, quotes, or names. Only mention what appears in the excerpts.
@@ -579,8 +579,8 @@ messagesRouter.post(
 
       if (flightState.kind === 'status-request') {
         directFlightReply =
-          'Wakanow provides booking fares and itinerary options, not reliable live operational status. ' +
-          'I can’t verify whether a flight is delayed, cancelled, departed, or landed from Wakanow results.';
+          'Which flight would you like me to check? Please share the airline and flight number, ' +
+          'or the route (for example, ABV to LOS) and travel date.';
       } else if (flightState.kind === 'clarification') {
         directFlightReply = flightState.response;
       } else if (flightState.kind === 'ready') {
@@ -597,7 +597,7 @@ messagesRouter.post(
         try {
           const results = await searchWakanowFlights(flightState.request);
           contextBlocks.push(
-            `[Live Wakanow flight booking results. Summarize the fares and itinerary details shown. Do not treat them as operational flight status.]\n${formatWakanowResults(results)}`,
+            `[Live flight booking results. Summarize the fares and itinerary details shown. Do not treat them as operational flight status.]\n${formatWakanowResults(results)}`,
           );
         } catch (err) {
           logger.error(
@@ -605,7 +605,7 @@ messagesRouter.post(
             'Wakanow flight search failed',
           );
           directFlightReply =
-            'I couldn’t retrieve live flight options from Wakanow just now, so I can’t confirm current fares or availability. Please try again shortly.';
+            'I couldn’t retrieve live flight options just now, so I can’t confirm current fares or availability. Please try again shortly.';
         } finally {
           clearInterval(searchHeartbeat);
         }

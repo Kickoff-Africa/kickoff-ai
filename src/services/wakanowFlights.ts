@@ -38,7 +38,7 @@ async function getBrowserQueue(): Promise<PQueue> {
 
 function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
   const latestAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
-  return latestAssistant?.content.includes('To search live flight options on Wakanow') ?? false;
+  return latestAssistant?.content.includes('To search live flight options') ?? false;
 }
 
 export function isLiveFlightRequest(
@@ -129,7 +129,7 @@ export function getFlightRequestState(messages: ConversationMessage[]):
   const latestPromptIndex = messages.reduce(
     (found, message, index) =>
       message.role === 'assistant' &&
-      message.content.includes('To search live flight options on Wakanow')
+      message.content.includes('To search live flight options')
         ? index
         : found,
     -1,
@@ -190,7 +190,7 @@ export function getFlightRequestState(messages: ConversationMessage[]):
     return {
       kind: 'clarification',
       response:
-        `To search live flight options on Wakanow, I need ${missing.join('; ')}. ` +
+        `To search live flight options, I need ${missing.join('; ')}. ` +
         `Please send the details together. I’ll use ${optionalDefaults} unless you specify otherwise.`,
     };
   }
@@ -370,15 +370,13 @@ export async function searchWakanowFlights(request: FlightSearchRequest): Promis
 export function formatWakanowResults(results: WakanowFlightResults): string {
   if (results.noFlights) {
     return [
-      'Wakanow returned no flight results for this search.',
+      'No flight results were returned for this search.',
       `Checked at: ${results.checkedAt}`,
-      `Search page: ${results.url}`,
     ].join('\n');
   }
 
   return [
-    `Wakanow results checked at ${results.checkedAt}.`,
-    `Results page: ${results.url}`,
+    `Live flight options checked at ${results.checkedAt}.`,
     ...results.flights.map((flight, index) => `${index + 1}. ${flight}`),
     'These are booking results and fares, not confirmation of operational status, delays, or cancellations.',
   ].join('\n');
