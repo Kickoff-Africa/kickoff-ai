@@ -437,19 +437,22 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     await page.getByRole('button', { name: 'Done' }).click({ force: true });
 
     await Promise.all([
-      page.waitForURL(/\/flights\/results\//, { timeout: SEARCH_TIMEOUT_MS }),
+      page.waitForURL(
+        (url: URL) => /\/flights\/(?:search|results)\//.test(url.pathname),
+        { waitUntil: 'commit', timeout: SEARCH_TIMEOUT_MS },
+      ),
       page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
     ]);
-    validateResultsUrl(page.url(), request);
 
     await page.waitForFunction(
       () =>
         Array.from(document.querySelectorAll('main article')).some(
           (article) => (article.textContent ?? '').trim().length > 0,
         ) ||
-        /No flights found/i.test(document.body.innerText),
+        /no flights found|\b\d+\s+flights?\s+found\b/i.test(document.body.innerText),
       { timeout: SEARCH_TIMEOUT_MS },
     );
+    validateResultsUrl(page.url(), request);
 
     const flights = await page.locator('main article').evaluateAll((articles: Element[]) =>
       articles.slice(0, 5).map((article) => article.textContent?.replace(/\s+/g, ' ').trim() ?? ''),
