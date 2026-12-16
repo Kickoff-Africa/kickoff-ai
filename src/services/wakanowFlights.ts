@@ -340,7 +340,9 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
 
     await page.waitForFunction(
       () =>
-        document.querySelectorAll('main article').length > 0 ||
+        Array.from(document.querySelectorAll('main article')).some(
+          (article) => (article.textContent ?? '').trim().length > 0,
+        ) ||
         /No flights found/i.test(document.body.innerText),
       { timeout: SEARCH_TIMEOUT_MS },
     );
@@ -348,11 +350,12 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     const flights = await page.locator('main article').evaluateAll((articles: Element[]) =>
       articles.slice(0, 5).map((article) => article.textContent?.replace(/\s+/g, ' ').trim() ?? ''),
     );
+    const nonEmptyFlights = flights.filter(Boolean);
     return {
       url: page.url(),
       checkedAt: new Date().toISOString(),
-      flights: flights.filter(Boolean),
-      noFlights: flights.length === 0,
+      flights: nonEmptyFlights,
+      noFlights: nonEmptyFlights.length === 0,
     };
   } finally {
     await browser.close();
