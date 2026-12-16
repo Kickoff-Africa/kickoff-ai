@@ -18,4 +18,4 @@ USER node
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "node dist/migrate.js && exec node dist/index.js"]
+CMD ["node", "dist/index.js"]
