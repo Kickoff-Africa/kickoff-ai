@@ -145,6 +145,9 @@ function extractAirportPair(text: string): { origin?: string; destination?: stri
     kwara: 'ILR',
     sokoto: 'SKO',
     anambra: 'ANA',
+    ibadan: 'IBA',
+    maiduguri: 'MIU',
+    kaduna: 'KAD',
   };
   const cityPattern = Object.keys(cityCodes).sort((a, b) => b.length - a.length).join('|');
   const namedPair = text.match(
@@ -217,7 +220,7 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   const adultCountWords: Record<string, number> = {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
   };
-  const soloTraveler = /\b(?:alone|by myself|myself|solo|just me|traveling alone|travelling alone|only one (?:person )?traveling|only one (?:person )?travelling)\b/i.test(userText);
+  const soloTraveler = /\b(?:alone|by myself|myself|solo|just me|traveling\s+(?:a\s+)?lone|travelling\s+(?:a\s+)?lone|only one (?:person )?traveling|only one (?:person )?travelling)\b/i.test(userText);
   const adults = adultsMatch
     ? Number(adultsMatch[1])
     : wordAdultsMatch
