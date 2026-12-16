@@ -2,7 +2,8 @@ import type PQueue from 'p-queue';
 import { dynamicImport } from '../utils/dynamicImport';
 
 const WAKANOW_FLIGHTS_URL = 'https://www.wakanow.com/flights/';
-const SEARCH_TIMEOUT_MS = 90_000;
+const SEARCH_TIMEOUT_MS = 45_000;
+const NAVIGATION_TIMEOUT_MS = 20_000;
 
 export type FlightSearchRequest = {
   origin: string;
@@ -438,18 +439,20 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
 
     await Promise.all([
       page.waitForURL(
-        (url: URL) => /\/flights\/(?:search|results)\//.test(url.pathname),
-        { waitUntil: 'commit', timeout: SEARCH_TIMEOUT_MS },
+        (url: URL) => /\/flights\/(?:search|results)(?:\/|$)/.test(url.pathname),
+        { waitUntil: 'commit', timeout: NAVIGATION_TIMEOUT_MS },
       ),
       page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
     ]);
 
     await page.waitForFunction(
-      () =>
-        Array.from(document.querySelectorAll('main article')).some(
+      () => {
+        if (!/\/flights\/results(?:\/|$)/.test(window.location.pathname)) return false;
+        return Array.from(document.querySelectorAll('main article')).some(
           (article) => (article.textContent ?? '').trim().length > 0,
         ) ||
-        /no flights found|\b\d+\s+flights?\s+found\b/i.test(document.body.innerText),
+          /no flights found|\b\d+\s+flights?\s+found\b/i.test(document.body.innerText);
+      },
       { timeout: SEARCH_TIMEOUT_MS },
     );
     validateResultsUrl(page.url(), request);
