@@ -445,16 +445,32 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
     ]);
 
-    await page.waitForFunction(
-      () => {
-        if (!/\/flights\/results(?:\/|$)/.test(window.location.pathname)) return false;
-        return Array.from(document.querySelectorAll('main article')).some(
-          (article) => (article.textContent ?? '').trim().length > 0,
-        ) ||
-          /no flights found|\b\d+\s+flights?\s+found\b/i.test(document.body.innerText);
-      },
-      { timeout: SEARCH_TIMEOUT_MS },
-    );
+    try {
+      await page.waitForFunction(
+        () => {
+          if (!/\/flights\/results(?:\/|$)/.test(window.location.pathname)) return false;
+          const hasFlightCards = Array.from(
+            document.querySelectorAll('main article, [class*="flight-card"]'),
+          ).some((card) => (card.textContent ?? '').trim().length > 0);
+          return hasFlightCards ||
+            /no flights found|\b\d+\s+flights?\s+found\b/i.test(document.body.innerText);
+        },
+        { timeout: SEARCH_TIMEOUT_MS },
+      );
+    } catch (error) {
+      const pageState = await page.evaluate(() => ({
+        url: window.location.href,
+        articleCount: document.querySelectorAll('main article').length,
+        flightCardCount: document.querySelectorAll('[class*="flight-card"]').length,
+        bodyText: (document.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 1200),
+      }));
+      const cause = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        `Timed out waiting for flight results (${cause}). ` +
+        `Current URL: ${pageState.url}; articles: ${pageState.articleCount}; ` +
+        `flight cards: ${pageState.flightCardCount}; page text: ${pageState.bodyText}`,
+      );
+    }
     validateResultsUrl(page.url(), request);
 
     const flights = await page.locator('main article').evaluateAll((articles: Element[]) =>
