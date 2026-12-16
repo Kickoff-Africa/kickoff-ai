@@ -499,43 +499,27 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
       timeout: SEARCH_TIMEOUT_MS,
     });
 
-    const searchResponse = await page.evaluate(
-      async ({ endpoint, payload, timeout }: {
-        endpoint: string;
-        payload: Record<string, unknown>;
-        timeout: number;
-      }) => {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            accept: 'application/json, text/plain, */*',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(timeout),
-        });
-        return {
-          status: response.status,
-          body: await response.text(),
-        };
+    const searchResponse = await page.request.post(WAKANOW_SEARCH_API_URL, {
+      data: buildSearchPayload(request),
+      timeout: SEARCH_TIMEOUT_MS,
+      headers: {
+        accept: 'application/json, text/plain, */*',
+        origin: 'https://www.wakanow.com',
+        referer: WAKANOW_FLIGHTS_URL,
       },
-      {
-        endpoint: WAKANOW_SEARCH_API_URL,
-        payload: buildSearchPayload(request),
-        timeout: SEARCH_TIMEOUT_MS,
-      },
-    );
+    });
 
-    if (searchResponse.status < 200 || searchResponse.status >= 300) {
+    if (!searchResponse.ok()) {
+      const body = await searchResponse.text();
       throw new WakanowApiError(
-        `Flight search endpoint returned HTTP ${searchResponse.status}: ${searchResponse.body.replace(/\s+/g, ' ').slice(0, 500)}`,
-        searchResponse.status === 429 || searchResponse.status >= 500,
+        `Flight search endpoint returned HTTP ${searchResponse.status()}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
+        searchResponse.status() === 429 || searchResponse.status() >= 500,
       );
     }
 
     let searchId: unknown;
     try {
-      searchId = JSON.parse(searchResponse.body);
+      searchId = await searchResponse.json();
     } catch {
       throw new WakanowApiError('Flight search endpoint returned an invalid search ID.', false);
     }
@@ -544,30 +528,25 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     }
 
     const resultsEndpoint = `${WAKANOW_RESULTS_API_URL}/${encodeURIComponent(searchId)}/NGN`;
-    const resultsResponse = await page.evaluate(async ({ endpoint, timeout }: {
-      endpoint: string;
-      timeout: number;
-    }) => {
-      const response = await fetch(endpoint, {
-        headers: { accept: 'application/json, text/plain, */*' },
-        signal: AbortSignal.timeout(timeout),
-      });
-      return {
-        status: response.status,
-        body: await response.text(),
-      };
-    }, { endpoint: resultsEndpoint, timeout: SEARCH_TIMEOUT_MS });
+    const resultsResponse = await page.request.get(resultsEndpoint, {
+      timeout: SEARCH_TIMEOUT_MS,
+      headers: {
+        accept: 'application/json, text/plain, */*',
+        referer: WAKANOW_FLIGHTS_URL,
+      },
+    });
 
-    if (resultsResponse.status < 200 || resultsResponse.status >= 300) {
+    if (!resultsResponse.ok()) {
+      const body = await resultsResponse.text();
       throw new WakanowApiError(
-        `Flight results endpoint returned HTTP ${resultsResponse.status}: ${resultsResponse.body.replace(/\s+/g, ' ').slice(0, 500)}`,
-        resultsResponse.status === 429 || resultsResponse.status >= 500,
+        `Flight results endpoint returned HTTP ${resultsResponse.status()}: ${body.replace(/\s+/g, ' ').slice(0, 500)}`,
+        resultsResponse.status() === 429 || resultsResponse.status() >= 500,
       );
     }
 
     let payload: unknown;
     try {
-      payload = JSON.parse(resultsResponse.body);
+      payload = await resultsResponse.json();
     } catch {
       throw new WakanowApiError('Flight results endpoint returned invalid JSON.', false);
     }
