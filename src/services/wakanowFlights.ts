@@ -65,7 +65,11 @@ export function isLiveFlightRequest(
   const explicitRequest =
     /\b(live|current|today|tomorrow|latest|available|availability|fare|fares|price|prices|book|booking|search|compare)\b.{0,40}\bflight(s)?\b/i.test(content) ||
     /\bflight(s)?\b.{0,40}\b(info|information|fare|fares|price|prices|availability|available)\b/i.test(content) ||
-    /\b(find|need|want|show|get|looking for)\b.{0,30}\bflight(s)?\b/i.test(content);
+    /\b(find|need|want|show|get|looking for)\b.{0,30}\bflight(s)?\b/i.test(content) ||
+    (() => {
+      const pair = extractAirportPair(content);
+      return Boolean(pair.origin && pair.destination);
+    })();
 
   return explicitRequest || isPendingFlightConversation(messages);
 }
@@ -113,6 +117,13 @@ function extractDates(text: string, now: Date): string[] {
   for (const match of text.matchAll(monthPattern)) {
     const month = monthIndex.get(match[2].slice(0, 3).toLowerCase());
     if (month) addDate(Number(match[3]), month, Number(match[1]));
+  }
+
+  const ordinalMonthPattern = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${monthNames})(?:\\s+(20\\d{2}))?\\b`, 'gi');
+  for (const match of text.matchAll(ordinalMonthPattern)) {
+    const month = monthIndex.get(match[2].slice(0, 3).toLowerCase());
+    const year = match[3] ? Number(match[3]) : Number(localDate(now).slice(0, 4));
+    if (month) addDate(year, month, Number(match[1]));
   }
 
   const relativeDate = text.match(/\b(today|tomorrow)\b/i)?.[1]?.toLowerCase();
@@ -196,6 +207,10 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
       message.role === 'user' &&
       ((/\b(flight|airfare|ticket)\b/i.test(message.content) &&
         isLiveFlightRequest(message.content, [])) ||
+        (() => {
+          const pair = extractAirportPair(message.content);
+          return Boolean(pair.origin && pair.destination);
+        })() ||
         isFlightStatusQuestion(message.content))
         ? index
         : found,
@@ -228,7 +243,7 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
       : soloTraveler ? 1 : undefined;
   const childrenMatch = userText.match(/\b(\d+)\s*children?\b/i);
   const infantsMatch = userText.match(/\b(\d+)\s*infants?\b/i);
-  const cabinMatch = userText.match(/\b(premium economy|business|first class|economy)\b/i);
+  const cabinMatch = userText.match(/\b(premium economy|business|first class|ecomony|economy)\b/i);
   const cabinValue = cabinMatch?.[1].toLowerCase();
   const cabin = cabinValue === 'premium economy' ? 'Premium Economy'
     : cabinValue === 'business' ? 'Business'
