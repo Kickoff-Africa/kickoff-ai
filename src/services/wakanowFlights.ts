@@ -394,6 +394,39 @@ function buildSearchPayload(request: FlightSearchRequest): Record<string, unknow
   };
 }
 
+function buildResultsPageUrl(searchId: string, request: FlightSearchRequest): string {
+  const airportNames: Record<string, string> = {
+    ABV: 'Nnamdi Azikwe International Airport',
+    AKR: 'Akure Airport',
+    ANA: 'Anambra',
+    BNI: 'Benin Airport',
+    ENU: 'Akanu Ibiam International Airport',
+    IBA: 'Ibadan Airport',
+    ILR: 'Ilorin Airport',
+    KAD: 'Kaduna Airport',
+    KAN: 'Mallam Aminu Kano International Airport',
+    LOS: 'Murtala Muhammed International Airport',
+    MIU: 'Maiduguri Airport',
+    PHC: 'Port Harcourt International Airport',
+    QOW: 'Sam Mbakwe Airport',
+    SKO: 'Sultan Saddik Abubakar Airport',
+  };
+  const params = new URLSearchParams({
+    origin: request.origin,
+    originName: airportNames[request.origin] ?? request.origin,
+    destination: request.destination,
+    destinationName: airportNames[request.destination] ?? request.destination,
+    tripType: request.tripType,
+    cabin: request.cabin.toLowerCase().replace(/\s+/g, '-'),
+    departureDate: request.departureDate,
+    returnDate: request.tripType === 'round-trip' ? request.returnDate ?? '' : '',
+    adults: String(request.adults),
+    children: String(request.children),
+    infants: String(request.infants),
+  });
+  return `https://www.wakanow.com/flights/results/${encodeURIComponent(searchId)}?${params}`;
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -545,7 +578,7 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     }
     if (responseData.HasResult === false) {
       return {
-        url: resultsEndpoint,
+        url: buildResultsPageUrl(searchId, request),
         checkedAt: new Date().toISOString(),
         flights: [],
         noFlights: true,
@@ -565,7 +598,7 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     }
 
     return {
-      url: resultsEndpoint,
+      url: buildResultsPageUrl(searchId, request),
       checkedAt: new Date().toISOString(),
       flights,
       noFlights: flights.length === 0,
@@ -600,6 +633,7 @@ export function formatWakanowResults(results: WakanowFlightResults): string {
   if (results.noFlights) {
     return [
       'No flight results were returned for this search.',
+      `View the search page: [flight results](${results.url})`,
       `Checked at: ${results.checkedAt}`,
     ].join('\n');
   }
@@ -607,6 +641,7 @@ export function formatWakanowResults(results: WakanowFlightResults): string {
   return [
     `Live flight options checked at ${results.checkedAt}.`,
     ...results.flights.map((flight, index) => `${index + 1}. ${flight}`),
+    `To continue, open [these flight results](${results.url}), choose an itinerary, review the fare and passenger details, then follow the booking steps shown there.`,
     'These are booking results and fares, not confirmation of operational status, delays, or cancellations.',
   ].join('\n');
 }
