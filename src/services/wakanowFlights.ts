@@ -211,9 +211,18 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   const dates = extractDates(userText, now);
   const roundTrip = /\b(round[\s-]?trip|return(?:ing)?)\b/i.test(userText);
   const oneWay = /\bone[\s-]?way\b/i.test(userText);
-  const adultsMatch = userText.match(/\b(\d+)\s*adults?\b/i);
-  const soloTraveler = /\b(?:alone|by myself|myself|solo|just me|traveling alone|travelling alone)\b/i.test(userText);
-  const adults = adultsMatch ? Number(adultsMatch[1]) : soloTraveler ? 1 : undefined;
+  const adultsMatch = userText.match(/\b(\d+)\s*adults?\b/i)
+    ?? userText.match(/\badults?\s*[:=]?\s*(\d+)\b/i);
+  const wordAdultsMatch = userText.match(/\b(one|two|three|four|five|six|seven|eight|nine)\s+adults?\b/i);
+  const adultCountWords: Record<string, number> = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  };
+  const soloTraveler = /\b(?:alone|by myself|myself|solo|just me|traveling alone|travelling alone|only one (?:person )?traveling|only one (?:person )?travelling)\b/i.test(userText);
+  const adults = adultsMatch
+    ? Number(adultsMatch[1])
+    : wordAdultsMatch
+      ? adultCountWords[wordAdultsMatch[1].toLowerCase()]
+      : soloTraveler ? 1 : undefined;
   const childrenMatch = userText.match(/\b(\d+)\s*children?\b/i);
   const infantsMatch = userText.match(/\b(\d+)\s*infants?\b/i);
   const cabinMatch = userText.match(/\b(premium economy|business|first class|economy)\b/i);
