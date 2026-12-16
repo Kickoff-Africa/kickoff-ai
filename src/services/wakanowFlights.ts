@@ -463,9 +463,22 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     const note = (entry: string): void => {
       if (trace.length < 20) trace.push(entry);
     };
+    let rejectBlocked: (error: WakanowApiError) => void = () => {};
+    const blocked = new Promise<never>((_, reject) => { rejectBlocked = reject; });
+    blocked.catch(() => {}); // avoid unhandled rejection if nothing is racing it
     page.on('requestfailed', (req: any) => {
-      if (req.url().includes(WAKANOW_RESULTS_HOST)) {
-        note(`FAILED ${req.method()} ${new URL(req.url()).pathname} ${req.failure()?.errorText ?? ''}`);
+      if (!req.url().includes(WAKANOW_RESULTS_HOST)) return;
+      const pathname = new URL(req.url()).pathname;
+      const reason = req.failure()?.errorText ?? '';
+      note(`FAILED ${req.method()} ${pathname} ${reason}`);
+      if (req.method() === 'POST' && pathname === '/api/flights/Search') {
+        // No HTTP response at all: the search request was refused at network level.
+        // Waiting longer or retrying will not help, so fail immediately.
+        rejectBlocked(new WakanowApiError(
+          `Flight search request was refused at network level (${reason}).`,
+          false,
+          403,
+        ));
       }
     });
     page.on('response', (res: any) => {
@@ -538,7 +551,7 @@ async function runWakanowSearch(request: FlightSearchRequest): Promise<WakanowFl
     let searchId: string;
     try {
       [searchId] = await Promise.all([
-        Promise.race([idFromUrl, idFromApi]),
+        Promise.race([idFromUrl, idFromApi, blocked]),
         page.getByRole('button', { name: 'Search flights' }).click({ force: true }),
       ]);
     } catch (error) {

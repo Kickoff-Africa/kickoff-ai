@@ -5,6 +5,7 @@ import { logger } from '../config/logger';
 import { chatStream, getModelForComplexity } from './claude';
 import { queryKnowledgeBase, formatKnowledgeBaseMatches } from './knowledgeBase';
 import { addUsage } from './access';
+import { recordInteraction, whatsappUserKey } from './interactionAnalytics';
 import { SYSTEM_PROMPT, KB_EMPTY_NOTICE, truncateHistory } from '../routes/messages';
 
 // WhatsApp rejects text bodies over 4096 characters.
@@ -159,6 +160,7 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
   }
   chatHistory = [{ role: 'system', content: SYSTEM_PROMPT + WHATSAPP_PROMPT_ADDENDUM }, ...chatHistory];
 
+  const startedAt = Date.now();
   const model = getModelForComplexity('moderate');
   const { content: reply, tokensUsed } = await chatStream(chatHistory, model, () => {});
   const answer = reply.trim() || "Sorry, I couldn't come up with a reply. Please try again.";
@@ -169,6 +171,17 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
   );
   await query(`UPDATE conversations SET updated_at = NOW() WHERE id = $1`, [conversationId]);
   await addUsage(userId, tokensUsed);
+
+  recordInteraction({
+    conversationId,
+    channel: 'whatsapp',
+    userKey: whatsappUserKey(msg.from),
+    question: content,
+    reply: answer,
+    responseTimeMs: Date.now() - startedAt,
+    usedKnowledgeBase: kbMatches.length > 0,
+    tokensUsed,
+  });
 
   await sendWhatsAppText(msg.from, answer);
   logger.info({ userId, conversationId, tokensUsed }, 'WhatsApp message processed');

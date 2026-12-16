@@ -11,6 +11,7 @@ import { registerGeneration, unregisterGeneration, cancelGeneration } from '../s
 import { processFile, buildMessageContent } from '../services/fileProcessor';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { addUsage, getRemainingTokens } from '../services/access';
+import { recordInteraction, webUserKey } from '../services/interactionAnalytics';
 import {
   formatWakanowResults,
   getFlightRequestState,
@@ -577,6 +578,7 @@ messagesRouter.post(
       const flightState = getFlightRequestState(historyRows);
       let directFlightReply: string | null = null;
       let usedWakanowSearch = false;
+      let flightSearchFailed = false;
 
       if (flightState.kind === 'status-request') {
         directFlightReply =
@@ -605,6 +607,7 @@ messagesRouter.post(
             { err: (err as Error).message, accessDenied: isWakanowAccessDeniedError(err), conversationId },
             'Wakanow flight search failed',
           );
+          flightSearchFailed = true;
           directFlightReply = isWakanowAccessDeniedError(err)
             ? 'The live search service rejected this request from our server, so I couldn’t confirm current fares or availability. Please check directly with an airline or try again later.'
             : 'I couldn’t retrieve live flight options just now, so I can’t confirm current fares or availability. Please try again shortly.';
@@ -782,6 +785,20 @@ messagesRouter.post(
         },
         cancelled ? 'Message generation cancelled (partial content kept)' : 'Message processed',
       );
+
+      recordInteraction({
+        conversationId,
+        channel: 'web',
+        userKey: webUserKey(req),
+        question: content,
+        reply: assistantContent,
+        responseTimeMs: Date.now() - startTime,
+        cancelled,
+        forceFallback: flightSearchFailed,
+        usedKnowledgeBase,
+        usedWakanowSearch,
+        tokensUsed,
+      });
 
       res.write(
         JSON.stringify({
