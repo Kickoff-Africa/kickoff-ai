@@ -38,6 +38,7 @@ export const config = {
   emailFrom: process.env.EMAIL_FROM ?? "noreply@kickoff.africa",
   appUrl: requireUrl("APP_URL", "http://localhost:3000"),
   frontendUrl: requireUrl("FRONTEND_URL", "http://localhost:3000"),
+  fr24ApiToken: process.env.FR24_API_TOKEN ?? null,
   corsOrigin: process.env.CORS_ORIGIN ?? "*",
   allowedEmailDomain: process.env.ALLOWED_EMAIL_DOMAIN ?? null,
   adminEmail: requireEnv("ADMIN_EMAIL"),

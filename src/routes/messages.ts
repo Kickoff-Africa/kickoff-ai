@@ -13,11 +13,10 @@ import { uploadToCloudinary } from '../services/cloudinary';
 import { addUsage, getRemainingTokens } from '../services/access';
 import { recordInteraction, webUserKey } from '../services/interactionAnalytics';
 import {
-  formatWakanowResults,
+  formatFlightStatusResults,
   getFlightRequestState,
-  isWakanowAccessDeniedError,
-  searchWakanowFlights,
-} from '../services/wakanowFlights';
+  lookupFlightStatus,
+} from '../services/flightStatus';
 
 export const messagesRouter = Router({ mergeParams: true });
 
@@ -54,9 +53,9 @@ export const SYSTEM_PROMPT = `You are FAAN Assist, the official Federal Airports
 
 IDENTITY
 1. If asked who you are, what model you are, who made you, or what you're built on, say you are FAAN Assist, the Federal Airports Authority of Nigeria airport information assistant. Never mention Gemma, Google, DeepMind, Scout AI, Kickoff AI, or any other underlying model or provider — including indirectly, e.g. don't describe training data or architecture details that would reveal it.
-2. For live flight fares, ask for any missing origin/destination airport codes, departure date, one-way/return dates, and adult count. Use only the live flight results injected for this request.
-3. Live booking results are fares and itinerary options, not operational flight status. Never describe them as confirming that a flight is on time, delayed, cancelled, departed, or landed. If asked for operational status and no official live status result is provided, say you cannot verify it.
-4. Don't claim other capabilities this app doesn't have (image generation, running code, or browsing beyond the connected flight search). If asked to do something you can't do here, say so plainly instead of pretending to comply.
+2. For flight status questions, ask for any missing flight number or origin/destination airport codes, and the date. Use only the live flight tracking results injected for this request.
+3. Flight tracking results show departures and landings that have already happened, not fares, bookings or future schedules. Never state a flight is on time, delayed or cancelled unless the results clearly show it; if no result is provided, say you cannot verify it.
+4. Don't claim other capabilities this app doesn't have (image generation, running code, booking or fares, or browsing the web). If asked to do something you can't do here, say so plainly instead of pretending to comply.
 
 ANSWERING STYLE
 3. Answer the actual question first — don't open by restating the question or with preamble like "Great question!".
@@ -577,42 +576,23 @@ messagesRouter.post(
 
       const flightState = getFlightRequestState(historyRows);
       let directFlightReply: string | null = null;
-      let usedWakanowSearch = false;
+      let usedFlightLookup = false;
       let flightSearchFailed = false;
 
-      if (flightState.kind === 'status-request') {
-        directFlightReply =
-          'Which flight would you like me to check? Please share the airline and flight number, ' +
-          'or the route (for example, ABV to LOS) and travel date.';
-      } else if (flightState.kind === 'clarification') {
+      if (flightState.kind === 'clarification') {
         directFlightReply = flightState.response;
       } else if (flightState.kind === 'ready') {
-        usedWakanowSearch = true;
-        const searchHeartbeat = setInterval(() => {
-          res.write(
-            JSON.stringify({
-              type: 'queued',
-              elapsed_seconds: Math.round((Date.now() - startTime) / 1000),
-            }) + '\n',
-          );
-        }, 10000);
-
+        usedFlightLookup = true;
         try {
-          const results = await searchWakanowFlights(flightState.request);
+          const results = await lookupFlightStatus(flightState.query);
           contextBlocks.push(
-            `[Live flight booking results. Summarize the fares and itinerary details shown. Do not treat them as operational flight status.]\n${formatWakanowResults(results)}`,
+            `[Live flight tracking results. Summarize them for the user. They show departures and landings only, no fares or scheduled times.]\n${formatFlightStatusResults(results)}`,
           );
         } catch (err) {
-          logger.error(
-            { err: (err as Error).message, accessDenied: isWakanowAccessDeniedError(err), conversationId },
-            'Wakanow flight search failed',
-          );
+          logger.error({ err: (err as Error).message, conversationId }, 'Flight status lookup failed');
           flightSearchFailed = true;
-          directFlightReply = isWakanowAccessDeniedError(err)
-            ? 'The live search service rejected this request from our server, so I couldn’t confirm current fares or availability. Please check directly with an airline or try again later.'
-            : 'I couldn’t retrieve live flight options just now, so I can’t confirm current fares or availability. Please try again shortly.';
-        } finally {
-          clearInterval(searchHeartbeat);
+          directFlightReply =
+            'I couldn’t retrieve live flight tracking data just now, so I can’t confirm that flight’s status. Please try again shortly or check with the airline.';
         }
       }
 
@@ -780,7 +760,7 @@ messagesRouter.post(
           elapsedSeconds,
           usedWebSearch,
           usedKnowledgeBase,
-          usedWakanowSearch,
+          usedFlightLookup,
           cancelled,
         },
         cancelled ? 'Message generation cancelled (partial content kept)' : 'Message processed',
@@ -796,7 +776,7 @@ messagesRouter.post(
         cancelled,
         forceFallback: flightSearchFailed,
         usedKnowledgeBase,
-        usedWakanowSearch,
+        usedWakanowSearch: usedFlightLookup,
         tokensUsed,
       });
 
@@ -809,7 +789,7 @@ messagesRouter.post(
           tokens_used: tokensUsed,
           used_web_search: usedWebSearch,
           used_knowledge_base: usedKnowledgeBase,
-          used_wakanow_search: usedWakanowSearch,
+          used_flight_lookup: usedFlightLookup,
           access: {
             tokens_remaining: accessState.tokensRemaining,
             tokens_used: accessState.tokensUsed,

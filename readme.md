@@ -13,7 +13,7 @@ KickoffAI gives every Kickoff Africa team member access to Claude-powered chat w
 - **Open chat (faan branch)** — conversation and message endpoints need no login or Bearer token; unauthenticated callers share a guest user (`guest@public.local`), and a valid JWT is still honoured. Token limits are not enforced (usage is still tracked)
 - **Extension requests** — users request +50k, +100k, or +150k bonus tokens; admins approve or deny
 - **Model routing** — text messages go to the configured moderate model, image attachments route to the vision model
-- **Live flight fares** — asks for missing trip details, then searches Wakanow in Chromium and summarizes current result cards with a results link
+- **Flight status** — asks for a flight number or route, then looks it up on the Flightradar24 API and summarizes departures and landings (no fares or future schedules)
 - **Full conversation history** — all messages stored with model used and token count
 - **Admin panel** — full visibility into users, conversations, usage stats, and extension requests
 - **Structured logging** — pino with pretty-printing in development, JSON in production
@@ -46,16 +46,13 @@ KickoffAI gives every Kickoff Africa team member access to Claude-powered chat w
 git clone <repo-url>
 cd kickoff-ai
 npm install
-npm run browser:install
 ```
 
-The browser install is required for Wakanow live fare searches. Run it in the application build environment so the matching Chromium binary is present at runtime. Wakanow may occasionally block automated browser sessions; in that case FAAN Assist reports that live results could not be retrieved rather than guessing.
+Flight status needs `FR24_API_TOKEN` (a Flightradar24 API token). If the lookup fails, FAAN Assist says it could not retrieve live data rather than guessing.
 
 ### Coolify Docker deployment
 
-The repository Dockerfile installs the Chromium revision required by the exact Playwright version in `package-lock.json`, along with its Linux libraries. In Coolify, select the Dockerfile build pack, set the Dockerfile path to `/Dockerfile`, and expose port `3000`. Redeploy after changing the Dockerfile or flight-search code.
-
-This makes Node.js, Playwright, and Chromium consistent between deployments. It cannot guarantee that an external flight site will return the same response from Coolify: the provider may reject or rate-limit requests based on the server's egress IP or network.
+In Coolify, select the Dockerfile build pack, set the Dockerfile path to `/Dockerfile`, expose port `3000`, and set `FR24_API_TOKEN` in the environment. Redeploy after changing the Dockerfile or flight-lookup code.
 
 ### Configuration
 

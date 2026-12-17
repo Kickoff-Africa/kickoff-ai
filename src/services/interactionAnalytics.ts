@@ -50,7 +50,7 @@ export function classifyEnquiry(text: string): EnquiryCategory {
 
 // The system prompt tells the model to answer "I don't have that information"
 // when the knowledge base can't ground an answer; the flight search path also
-// sends fixed "couldn't confirm" replies. Both count as fallbacks.
+// sends a fixed "couldn't confirm" reply when flight tracking fails. Both count as fallbacks.
 const FALLBACK_PATTERNS = [
   /\bI (?:don'?t|do not) (?:know|have)\b/i,
   /\b(?:don'?t|do not) have (?:that|this|the|any) (?:information|details|data)\b/i,
