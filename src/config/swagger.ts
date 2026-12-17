@@ -23,6 +23,7 @@ const options: swaggerJsdoc.Options = {
     },
     servers,
     tags: [
+      { name: 'Flights', description: 'Flight picture dashboard: arrivals and departures at Lagos, Abuja and Owerri (Flightradar24). Public: no API key or token needed.' },
       { name: 'Analytics', description: 'FAAN Assist dashboard metrics. Public: no API key or token needed.' },
     ],
     components: {
@@ -81,6 +82,100 @@ const options: swaggerJsdoc.Options = {
         },
       },
       schemas: {
+        FlightsAirport: {
+          type: 'object',
+          properties: {
+            code: { type: 'string', example: 'LOS' },
+            name: { type: 'string', example: 'Murtala Muhammed International Airport' },
+            city: { type: 'string', example: 'Lagos' },
+          },
+        },
+        FlightsStatus: {
+          type: 'object',
+          properties: {
+            connected: { type: 'boolean', example: true },
+            source: { type: 'string', example: 'Flightradar24' },
+            airports: { type: 'array', items: { $ref: '#/components/schemas/FlightsAirport' } },
+          },
+        },
+        FlightsCounts: {
+          type: 'object',
+          properties: {
+            flights: { type: 'integer' }, arrivals: { type: 'integer' }, departures: { type: 'integer' },
+            not_departed: { type: 'integer' }, airborne: { type: 'integer' }, landed: { type: 'integer' },
+          },
+        },
+        FlightsRange: {
+          type: 'object',
+          properties: {
+            from: { type: 'string', format: 'date' }, to: { type: 'string', format: 'date' },
+            days: { type: 'integer' }, timezone: { type: 'string', example: 'Africa/Lagos' },
+          },
+        },
+        FlightsSummary: {
+          type: 'object',
+          properties: {
+            range: { $ref: '#/components/schemas/FlightsRange' },
+            generated_at: { type: 'string', format: 'date-time' },
+            truncated: { type: 'boolean', description: 'True if the provider result cap was hit, so counts may be low.' },
+            totals: { $ref: '#/components/schemas/FlightsCounts' },
+            by_airport: {
+              type: 'array',
+              items: {
+                allOf: [
+                  { $ref: '#/components/schemas/FlightsAirport' },
+                  { $ref: '#/components/schemas/FlightsCounts' },
+                ],
+              },
+            },
+            by_day: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  date: { type: 'string', format: 'date' },
+                  arrivals: { type: 'integer' }, departures: { type: 'integer' },
+                },
+              },
+            },
+          },
+        },
+        FlightsFlight: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            airport: { type: 'string', enum: ['LOS', 'ABV', 'QOW'] },
+            direction: { type: 'string', enum: ['arrival', 'departure'], description: 'Relative to `airport`.' },
+            flight_number: { type: 'string', nullable: true, example: 'P4 7134' },
+            airline: { type: 'string', nullable: true, example: 'Air Peace' },
+            origin: { type: 'object', properties: { code: { type: 'string', nullable: true, example: 'LOS' }, city: { type: 'string', example: 'Lagos' } } },
+            destination: { type: 'object', properties: { code: { type: 'string', nullable: true, example: 'ABV' }, city: { type: 'string', example: 'Abuja' } } },
+            status: { type: 'string', enum: ['not_departed', 'airborne', 'landed'] },
+            takeoff_at: { type: 'string', format: 'date-time', nullable: true },
+            landed_at: { type: 'string', format: 'date-time', nullable: true },
+            first_seen_at: { type: 'string', format: 'date-time', nullable: true },
+            aircraft_type: { type: 'string', nullable: true, example: 'B738' },
+            registration: { type: 'string', nullable: true, example: '5N-BXY' },
+          },
+        },
+        FlightsFeed: {
+          type: 'object',
+          properties: {
+            range: { $ref: '#/components/schemas/FlightsRange' },
+            generated_at: { type: 'string', format: 'date-time' },
+            truncated: { type: 'boolean' },
+            data: { type: 'array', items: { $ref: '#/components/schemas/FlightsFlight' } },
+            page: { type: 'integer' }, page_size: { type: 'integer' }, total: { type: 'integer' },
+          },
+        },
+        FlightsDashboard: {
+          type: 'object',
+          properties: {
+            status: { $ref: '#/components/schemas/FlightsStatus' },
+            summary: { $ref: '#/components/schemas/FlightsSummary' },
+            feed: { $ref: '#/components/schemas/FlightsFeed' },
+          },
+        },
         EnquiryCategory: {
           type: 'string',
           enum: [

@@ -1,6 +1,6 @@
 import { config } from '../config/env';
 
-const FR24_BASE_URL = 'https://fr24api.flightradar24.com/api';
+export const FR24_BASE_URL = 'https://fr24api.flightradar24.com/api';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_FLIGHTS_REPORTED = 8;
 
@@ -33,7 +33,13 @@ function validDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function localDate(value: Date): string {
+export function addDaysToDate(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function localDate(value: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Africa/Lagos',
     year: 'numeric',
@@ -218,7 +224,7 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
 }
 
 // A Lagos calendar day (UTC+1, no DST) expressed as a UTC range for the API.
-function dayRangeUtc(date: string): { from: string; to: string } {
+export function dayRangeUtc(date: string): { from: string; to: string } {
   const start = new Date(`${date}T00:00:00.000Z`);
   start.setUTCHours(start.getUTCHours() - 1);
   const end = new Date(start.getTime() + 24 * 3600 * 1000 - 1000);
@@ -226,7 +232,7 @@ function dayRangeUtc(date: string): { from: string; to: string } {
   return { from: fmt(start), to: fmt(end) };
 }
 
-type Fr24Flight = Record<string, unknown>;
+export type Fr24Flight = Record<string, unknown>;
 
 // The light summary only returns ICAO airport codes; show city names people recognise.
 const ICAO_TO_CITY: Record<string, string> = {
@@ -239,10 +245,10 @@ const IATA_TO_CITY: Record<string, string> = {
   QOW: 'Owerri', BNI: 'Benin', ILR: 'Ilorin', SKO: 'Sokoto', IBA: 'Ibadan', MIU: 'Maiduguri',
   KAD: 'Kaduna', CBQ: 'Calabar', ANA: 'Anambra',
 };
-const cityName = (icao: string | undefined): string => (icao ? ICAO_TO_CITY[icao] ?? icao : 'unknown');
+export const cityName = (icao: string | undefined): string => (icao ? ICAO_TO_CITY[icao] ?? icao : 'unknown');
 const iataCity = (code: string): string => IATA_TO_CITY[code] ?? code;
 
-const str = (value: unknown): string | undefined =>
+export const str = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
 function lagosTime(value: unknown): string | undefined {
@@ -256,7 +262,7 @@ function lagosTime(value: unknown): string | undefined {
 }
 
 // Fallback only: names normally come from the Flightradar24 airlines endpoint.
-const AIRLINES: Record<string, string> = {
+export const AIRLINES: Record<string, string> = {
   P4: 'Air Peace', '4U': 'XEJet', UN: 'United Nigeria', QI: 'Ibom Air', W3: 'Arik Air',
   N2: 'Aero Contractors', EE: 'Enugu Air', '9J': 'Dana Air', VM: 'Max Air', OJ: 'Overland Airways',
 };
@@ -317,7 +323,7 @@ async function fetchAirlineName(icao: string): Promise<string | null> {
 }
 
 // Looks up each operating airline's name once; failures just fall back to the built-in names.
-async function getAirlineNames(data: Fr24Flight[]): Promise<Map<string, string>> {
+export async function getAirlineNames(data: Fr24Flight[]): Promise<Map<string, string>> {
   const codes = [...new Set(data.map((item) => str(item.operating_as)).filter((c): c is string => Boolean(c)))].slice(0, 15);
   const names = new Map<string, string>();
   await Promise.all(codes.map(async (code) => {

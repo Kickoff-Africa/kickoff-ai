@@ -16,6 +16,7 @@ import { messagesRouter } from './routes/messages';
 import { adminRouter } from './routes/admin';
 import { knowledgeBaseRouter } from './routes/knowledgeBase';
 import { analyticsRouter } from './routes/analytics';
+import { flightsRouter } from './routes/flights';
 import { whatsappRouter } from './routes/whatsapp';
 import { startDailyDigestJob } from './jobs/dailyDigest';
 
@@ -104,6 +105,7 @@ app.use('/whatsapp', whatsappRouter);
 app.use('/admin', adminRouter);
 app.use('/admin/knowledge-base', knowledgeBaseRouter);
 app.use('/analytics', analyticsRouter);
+app.use('/flights', flightsRouter);
 
 async function start(): Promise<void> {
   try {
