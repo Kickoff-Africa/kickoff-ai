@@ -142,7 +142,7 @@ function extractFlightNumber(text: string): string | undefined {
 }
 
 function isFlightTopic(content: string): boolean {
-  return /\b(flights?|fly(?:ing)?|landed|arriv\w*|depart\w*|delay\w*|cancel\w*|boarding|airline|status|on time|late)\b/i.test(content);
+  return /\b(flights?|fly(?:ing)?|landed|arriv\w*|depart\w*|delay\w*|cancel\w*|boarding|airline|status|on time|late|what time)\b/i.test(content);
 }
 
 function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
@@ -162,8 +162,14 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   const pendingFollowUp = isPendingFlightConversation(messages);
   const latestPair = extractAirportPair(latestUser.content);
   const latestFlightNumber = extractFlightNumber(latestUser.content);
-  const explicit = isFlightTopic(latestUser.content) &&
-    (Boolean(latestFlightNumber) || Boolean(latestPair.origin && latestPair.destination));
+  // A route plus any travel wording counts ("I want to travel from Lagos to Abuja today"),
+  // not just the word "flight". A flight number still needs a flight-ish word to avoid false hits.
+  const travelIntent = /\b(travel\w*|trip|go(?:ing)?|fly(?:ing)?|ticket|book\w*|schedules?|fares?|one[\s-]?way|return|round[\s-]?trip)\b/i
+    .test(latestUser.content);
+  const hasRoute = Boolean(latestPair.origin && latestPair.destination);
+  const groundTransport = /\b(bus|buses|road|train|rail|drive|driving|car|taxi|uber|bolt)\b/i.test(latestUser.content);
+  const explicit = (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content))) ||
+    (Boolean(latestFlightNumber) && isFlightTopic(latestUser.content));
   const asksGenerally = /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|flight (?:delayed|cancelled)|has .* (?:landed|arrived)|is .*flight .* (?:on time|delayed))\b/i
     .test(latestUser.content);
   if (!explicit && !asksGenerally && !pendingFollowUp) return { kind: 'not-flight' };

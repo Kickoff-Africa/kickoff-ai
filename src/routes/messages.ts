@@ -586,7 +586,7 @@ messagesRouter.post(
         try {
           const results = await lookupFlightStatus(flightState.query);
           contextBlocks.push(
-            `[Live flight tracking results. Summarize them for the user. They show departures and landings only, no fares or scheduled times.]\n${formatFlightStatusResults(results)}`,
+            `[Live flight tracking results for the route and date the user asked about. List the flights found with their times, and briefly note this is tracking data only: no fares, booking, or future departures. Do not tell the user to ask for a flight number.]\n${formatFlightStatusResults(results)}`,
           );
         } catch (err) {
           logger.error({ err: (err as Error).message, conversationId }, 'Flight status lookup failed');
