@@ -9,6 +9,7 @@ import { config } from "../config/env";
 import { logger } from "../config/logger";
 import { getRawChromaCollection } from "./chroma";
 import { embed } from "./ollama";
+import { matchKnowledgeTriggers, documentIdsForSlugs } from "./knowledgeTriggers";
 
 // Keep chunks conservative for embedding servers whose physical batch limit
 // is measured in tokens rather than characters. A 1200-character chunk can
@@ -86,35 +87,72 @@ export async function deleteDocumentChunks(documentId: string, chunkCount: numbe
 
 export type KnowledgeBaseMatch = { text: string; title: string; source: string };
 
+// Chunks pulled from documents a question points at (see knowledgeTriggers.ts).
+const TRIGGERED_CHUNKS = 4;
+const MAX_MATCHES = 6;
+
+type ChromaResult = {
+  documents: (string | null)[][];
+  distances: (number | null)[][];
+  metadatas: (Record<string, unknown> | null)[][];
+};
+
+function toMatches(result: ChromaResult, minSimilarity: number): KnowledgeBaseMatch[] {
+  const docs = result.documents[0] ?? [];
+  const distances = result.distances[0] ?? [];
+  const metadatas = result.metadatas[0] ?? [];
+
+  const matches: KnowledgeBaseMatch[] = [];
+  for (let i = 0; i < docs.length; i++) {
+    const doc = docs[i];
+    const distance = distances[i];
+    if (doc == null || distance == null) continue;
+    if (1 - distance < minSimilarity) continue;
+
+    const meta = metadatas[i] as unknown as ChunkMetadata | null;
+    matches.push({ text: doc, title: meta?.title ?? "Untitled", source: meta?.source ?? "upload" });
+  }
+  return matches;
+}
+
 export async function queryKnowledgeBase(userMessage: string): Promise<KnowledgeBaseMatch[]> {
   try {
     const collection = await getCollection();
     const queryEmbedding = await embed(QUERY_PREFIX + userMessage);
 
-    const result = await collection.query({
-      queryEmbeddings: [queryEmbedding],
-      nResults: config.knowledgeBaseTopK,
-      include: ["distances", "documents", "metadatas"],
-    });
+    const general = toMatches(
+      (await collection.query({
+        queryEmbeddings: [queryEmbedding],
+        nResults: config.knowledgeBaseTopK,
+        include: ["distances", "documents", "metadatas"],
+      })) as unknown as ChromaResult,
+      config.knowledgeBaseSimilarityThreshold,
+    );
 
-    const docs = result.documents[0] ?? [];
-    const distances = result.distances[0] ?? [];
-    const metadatas = result.metadatas[0] ?? [];
-
-    const matches: KnowledgeBaseMatch[] = [];
-    for (let i = 0; i < docs.length; i++) {
-      const doc = docs[i];
-      const distance = distances[i];
-      if (doc == null || distance == null) continue;
-
-      const similarity = 1 - distance;
-      if (similarity < config.knowledgeBaseSimilarityThreshold) continue;
-
-      const meta = metadatas[i] as unknown as ChunkMetadata | null;
-      matches.push({ text: doc, title: meta?.title ?? "Untitled", source: meta?.source ?? "upload" });
+    // Documents the question points at are searched too, without the similarity cutoff:
+    // tables and schedules score low against a plain-English question but are the right source.
+    let triggered: KnowledgeBaseMatch[] = [];
+    try {
+      const ids = await documentIdsForSlugs(matchKnowledgeTriggers(userMessage));
+      if (ids.length > 0) {
+        triggered = toMatches(
+          (await collection.query({
+            queryEmbeddings: [queryEmbedding],
+            nResults: TRIGGERED_CHUNKS,
+            where: { documentId: { $in: ids } },
+            include: ["distances", "documents", "metadatas"],
+          })) as unknown as ChromaResult,
+          -Infinity,
+        );
+      }
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, "Triggered knowledge base lookup failed; using general results");
     }
 
-    return matches;
+    const seen = new Set<string>();
+    return [...triggered, ...general]
+      .filter((match) => !seen.has(match.text) && seen.add(match.text))
+      .slice(0, MAX_MATCHES);
   } catch (err) {
     logger.error({ err: (err as Error).message }, "Knowledge base query failed");
     return [];

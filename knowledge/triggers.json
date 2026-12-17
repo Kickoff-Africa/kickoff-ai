@@ -1,0 +1,164 @@
+{
+  "_readme": [
+    "Maps words in a passenger's question to the knowledge documents that should answer it.",
+    "slugs: the document file names in this folder, without .txt.",
+    "match: words or phrases. Case-insensitive, whole words. A trailing * matches word endings (penalt* matches penalty and penalties).",
+    "needs: optional. 'flight' means the question must also contain one of flightWords, so a place name alone does not pull in a schedule.",
+    "unless: optional. If any of these appear, the entry does not trigger.",
+    "Triggered documents are searched IN ADDITION to the normal similarity search, never instead of it.",
+    "After editing this file nothing needs re-seeding. Restart the server."
+  ],
+
+  "flightWords": [
+    "flight", "flights", "fly", "flying", "flies", "flew", "schedule", "schedules", "timetable",
+    "depart*", "arriv*", "airline", "airlines", "route", "routes", "operate", "operates", "operating",
+    "what time", "which day", "what day", "every day", "daily", "weekly"
+  ],
+
+  "documents": [
+    {
+      "slugs": ["airlines-and-destinations"],
+      "about": "Which airlines operate at each domestic airport, and international airlines with their destinations and Lagos terminal.",
+      "match": [
+        "airline", "airlines", "who flies", "which airline", "operates at", "operate at", "flies to", "fly to", "flying to",
+        "international", "abroad", "overseas", "terminal 2", "temporary terminal",
+        "air peace", "airpeace", "arik", "overland", "green africa", "rano", "max air", "umza", "umuza", "aero contractors",
+        "ibom air", "enugu air", "valuejet", "value jet", "united nigeria",
+        "british airways", "delta", "united airlines", "virgin atlantic", "qatar", "emirates", "south african", "taag",
+        "turkish", "egyptair", "egypt air", "rwandair", "kenya airways", "air marco", "uganda airlines", "asky",
+        "air cote d'ivoire", "lufthansa", "africa world", "air france", "klm", "ethiopian", "air gabon",
+        "london", "heathrow", "gatwick", "dubai", "doha", "istanbul", "johannesburg", "accra", "atlanta", "new york",
+        "washington", "frankfurt", "amsterdam", "nairobi", "kigali", "cairo", "addis ababa", "casablanca", "lome",
+        "entebbe", "freetown", "antigua", "barbados", "conakry", "cotonou", "dakar", "douala", "libreville"
+      ]
+    },
+
+    {
+      "slugs": ["abuja-terminal-b-weekly-airline-schedule"],
+      "about": "Weekly flight times at Abuja (Nnamdi Azikiwe), Terminal B: United Nigeria, Enugu Air, Ibom Air, Umza, Aero Contractors, Overland, Green Africa. Day by day, going out and coming in.",
+      "match": ["abuja", "nnamdi azikiwe", "terminal b"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["akure-domestic-flight-schedule"],
+      "about": "Akure (Olumuyiwa Benard Aliu Airport) daily times for Green Africa and Overland, from 1 Dec 2026. Air Peace is not flying there right now.",
+      "match": ["akure", "olumuyiwa", "aliu"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["benin-domestic-flight-schedule"],
+      "about": "Benin (Oba Akenzua II Airport) daily times for Air Peace, Aero, United Nigeria, ValueJet, Green Africa and Enugu Air to Lagos and Abuja. Arik has not flown there since 10 April 2026.",
+      "match": ["benin", "oba akenzua", "edo state"],
+      "unless": ["benin republic", "cotonou"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["calabar-domestic-flight-schedule"],
+      "about": "Calabar (Margaret Ekpo Airport) weekly times for Aero Contractors and ValueJet to Lagos and Abuja.",
+      "match": ["calabar", "margaret ekpo", "cross river"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["ibadan-domestic-flight-schedule"],
+      "about": "Ibadan (Samuel Ladoke Akintola Airport) times for Air Peace, Green Africa (both daily) and Overland (Tue, Thu, Sat) to and from Abuja.",
+      "match": ["ibadan", "samuel ladoke", "akintola"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["kaduna-domestic-flight-schedule"],
+      "about": "Kaduna (Hassan Usman Katsina Airport) times for Rano Air (no Saturday flights) and Umza Air (daily) to and from Lagos, as at 1 Dec 2026.",
+      "match": ["kaduna", "hassan usman"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["katsina-domestic-flight-schedule"],
+      "about": "Katsina (Umaru Musa Yar'Adua Airport) times for Max Air and Rano Air to and from Abuja, week of 16 to 22 Nov 2026. No flights Tue and Sat.",
+      "match": ["katsina", "umaru musa", "yar'adua", "yaradua"],
+      "unless": ["hassan usman"],
+      "needs": "flight"
+    },
+    {
+      "slugs": ["sokoto-domestic-flight-schedule"],
+      "about": "Sokoto (Sultan Abubakar III Airport) times for Aero Contractors, Umza, Rano Air and United Nigeria to Abuja, Lagos and Kano, as at 30 Nov 2026.",
+      "match": ["sokoto", "sultan abubakar"],
+      "needs": "flight"
+    },
+
+    {
+      "slugs": ["laws-and-regulations-faqs-part-1", "laws-and-regulations-faqs-part-2"],
+      "about": "Airport laws and rules: passenger duties, prohibited items, searches, false threats, drones, photography, restricted areas, street trading, concessions, lost baggage responsibility, penalties, how to report violations.",
+      "match": [
+        "law", "laws", "legal", "regulation*", "by-law*", "bylaw*", "ncaa", "ncars", "civil aviation act", "faan act",
+        "prohibited", "banned", "allowed to", "permitted", "illegal", "offence", "offense", "penalt*", "fined",
+        "arrest*", "prosecut*", "confiscat*", "seiz*", "search my", "drone*", "photograph*", "photo", "photos", "video",
+        "filming", "bomb", "threat*", "restricted area*", "unauthori*", "hawking", "hawker*", "street trading",
+        "denied access", "passenger rights", "my rights", "avsec", "report a violation"
+      ]
+    },
+
+    {
+      "slugs": ["faan-passenger-faq"],
+      "about": "General passenger help: what FAAN is, airport list, arrival times, check-in and boarding, baggage and lost items, facilities, security, passenger rights, complaints, special assistance, transport, contacting customer service.",
+      "match": [
+        "check in", "check-in", "boarding", "gate", "how early", "arrive early", "when should i arrive", "opening hours",
+        "operating hours", "what time does the airport", "baggage", "luggage", "bag", "suitcase", "lost",
+        "lost and found", "delay*", "cancel*", "refund*", "rebook*", "missed my flight", "miss my flight",
+        "security check", "screening", "customs", "immigration", "visa", "passport",
+        "wheelchair", "special assistance", "disabled", "disability", "elderly", "unaccompanied", "minor", "child", "infant",
+        "pregnant", "lounge", "wifi", "wi-fi", "toilet*", "restroom*", "prayer", "trolley*", "atm", "charging", "food",
+        "restaurant*", "shop*", "parking", "park", "taxi", "pick up", "pick-up", "drop off", "drop-off", "transport",
+        "complain*", "feedback", "customer service", "contact", "phone number", "email", "help desk", "information desk",
+        "airport manager", "emergency"
+      ]
+    },
+
+    {
+      "slugs": ["faan-consolidated-faq-handbook"],
+      "about": "Business and payments: becoming a FAAN concessionaire or vendor, Business Portal applications, airport car hire ranks (ACHRAMS), GoCashless cards and payments, vPASS passenger identity verification.",
+      "match": [
+        "business portal", "concession*", "applicant*", "apply to operate", "apply for a", "become a vendor", "vendor*",
+        "business registration", "business category", "aeronautic", "non-aeronautic", "achrams", "car hire", "car rental",
+        "car rank", "hire rank", "gocashless", "go cashless", "go-cashless", "cashless", "faan card", "paystack", "vpass", "v-pass",
+        "identity verification", "verify my identity"
+      ]
+    },
+
+    {
+      "slugs": ["faan-electrical-department-faqs"],
+      "about": "Electrical Engineering Department: power supply, outages, generators, standby power, terminal and runway lighting, charging points, energy saving, electrical complaints and emergencies.",
+      "match": [
+        "electric*", "power", "outage*", "blackout*", "light", "lights", "lighting", "generator*", "transformer*", "ups",
+        "standby", "solar", "energy", "socket*", "charging point*", "charge my phone", "airfield lighting", "runway lighting",
+        "aerodrome ground lighting", "substation*", "switchgear"
+      ]
+    },
+
+    {
+      "slugs": ["faq-for-civil-building"],
+      "about": "Civil and Building Department: construction and renovation, roads, drainage, fencing, car parks, how projects are awarded, contractor requirements, procurement and tenders, project delays, maintenance standards.",
+      "match": [
+        "civil", "building*", "construction", "contractor*", "procurement", "tender*", "bidding", "bid", "bids", "bpp",
+        "project*", "renovation*", "pavement*", "pothole*", "road works", "drainage", "fence", "fencing", "car park",
+        "staff quarters", "engineering services"
+      ]
+    },
+
+    {
+      "slugs": ["faqs-for-lws"],
+      "about": "Land, Water and Survey Department: land allocation and leases, encroachment, water supply and quality, sewage, survey services.",
+      "match": [
+        "land allocation", "allocate land", "allocation of land", "land lease", "lease", "leasing", "leased",
+        "land and survey", "land within", "faan land", "plot of land", "c of o", "certificate of occupancy", "land title",
+        "encroach*", "boundary", "beacon*", "survey", "surveys", "surveyor*", "surveying",
+        "water supply", "borehole*", "water quality", "drinking water", "sewage", "septic", "waste water", "wastewater"
+      ]
+    }
+  ],
+
+  "notTriggered": [
+    {
+      "slug": "faan-customer-service-faq-100-questions",
+      "reason": "It is a list of questions only, with no answers. Searching it returns questions instead of facts. Remove it from knowledge/ or add the answers."
+    }
+  ]
+}

@@ -45,6 +45,19 @@ async function seedKnowledgeBase(): Promise<void> {
       throw new Error(`No knowledge text files found in ${knowledgeDir}`);
     }
 
+    // Remove documents this seeder created earlier whose file has since been renamed or deleted.
+    // Admin uploads have no slug, so they are never touched.
+    const stale = await pool.query(
+      `SELECT id, slug, title, chunk_count FROM knowledge_base_documents
+       WHERE slug IS NOT NULL AND source = 'upload' AND NOT (slug = ANY($1::text[]))`,
+      [documents.map((doc) => doc.slug)],
+    );
+    for (const row of stale.rows) {
+      await deleteDocumentChunks(row.id, row.chunk_count);
+      await pool.query(`DELETE FROM knowledge_base_documents WHERE id = $1`, [row.id]);
+      console.log(`Removed stale "${row.title}" (${row.slug})`);
+    }
+
     for (const doc of documents) {
       const text = fs.readFileSync(path.join(knowledgeDir, doc.file), 'utf8');
 
