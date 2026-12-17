@@ -119,6 +119,22 @@ function extractAirportPair(text: string): { origin?: string; destination?: stri
     ibadan: 'IBA',
     maiduguri: 'MIU',
     kaduna: 'KAD',
+    asaba: 'ABB',
+    delta: 'ABB',
+    warri: 'QRW',
+    calabar: 'CBQ',
+    'cross river': 'CBQ',
+    uyo: 'QUO',
+    'akwa ibom': 'QUO',
+    yola: 'YOL',
+    jos: 'JOS',
+    minna: 'MXJ',
+    gombe: 'GMO',
+    bauchi: 'BCU',
+    katsina: 'DKA',
+    makurdi: 'MDI',
+    yenagoa: 'BYO',
+    bayelsa: 'BYO',
   };
   const cityPattern = Object.keys(cityCodes).sort((a, b) => b.length - a.length).join('|');
   const namedPair = text.match(
@@ -239,11 +255,14 @@ const ICAO_TO_CITY: Record<string, string> = {
   DNAA: 'Abuja', DNMM: 'Lagos', DNPO: 'Port Harcourt', DNEN: 'Enugu', DNAK: 'Akure', DNKN: 'Kano',
   DNIM: 'Owerri', DNBE: 'Benin', DNIL: 'Ilorin', DNSO: 'Sokoto', DNIB: 'Ibadan', DNMA: 'Maiduguri',
   DNKA: 'Kaduna', DNCA: 'Calabar', DNYO: 'Yola', DNJO: 'Jos', DNMN: 'Minna', DNAI: 'Uyo',
+  DNAS: 'Asaba', DNSU: 'Warri', DNGO: 'Gombe', DNBC: 'Bauchi', DNKT: 'Katsina', DNMK: 'Makurdi', DNBY: 'Yenagoa',
 };
 const IATA_TO_CITY: Record<string, string> = {
   ABV: 'Abuja', LOS: 'Lagos', PHC: 'Port Harcourt', ENU: 'Enugu', AKR: 'Akure', KAN: 'Kano',
   QOW: 'Owerri', BNI: 'Benin', ILR: 'Ilorin', SKO: 'Sokoto', IBA: 'Ibadan', MIU: 'Maiduguri',
   KAD: 'Kaduna', CBQ: 'Calabar', ANA: 'Anambra',
+  ABB: 'Asaba', QRW: 'Warri', QUO: 'Uyo', YOL: 'Yola', JOS: 'Jos', MXJ: 'Minna', GMO: 'Gombe',
+  BCU: 'Bauchi', DKA: 'Katsina', MDI: 'Makurdi', BYO: 'Yenagoa',
 };
 export const cityName = (icao: string | undefined): string => (icao ? ICAO_TO_CITY[icao] ?? icao : 'unknown');
 const iataCity = (code: string): string => IATA_TO_CITY[code] ?? code;
@@ -399,7 +418,7 @@ export function formatFlightStatusResults(results: FlightStatusResults): string 
   add('Already landed today:', results.landed);
 
   if (sections.length === 0) {
-    return `No flights for ${subject} showed up in tracking on ${q.date} yet. Times are Lagos time. Checked at ${results.checkedAt}.`;
+    return `I can't see any flights for ${subject} on ${q.date} right now. Checked at ${results.checkedAt} (Lagos time).`;
   }
   return `Flights for ${subject} on ${q.date} (Lagos time), checked at ${results.checkedAt}:\n\n${sections.join('\n\n')}`;
 }
