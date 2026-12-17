@@ -218,21 +218,11 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
         '(for example, Lagos to Abuja), or send the flight number if you have it.',
     };
   }
-  if (date > today) {
-    return {
-      kind: 'clarification',
-      response:
-        'I can check flights for today and the past two weeks. Which day should I look at?',
-    };
-  }
+  // Live tracking only knows flights that have happened or are happening now. For future days
+  // (or dates too far back) hand the question to the knowledge base, which holds route schedules.
   const oldest = new Date(`${today}T00:00:00.000Z`);
   oldest.setUTCDate(oldest.getUTCDate() - 14);
-  if (new Date(`${date}T00:00:00.000Z`) < oldest) {
-    return {
-      kind: 'clarification',
-      response: 'I can check flights for today and the past two weeks. Which day should I look at?',
-    };
-  }
+  if (date > today || new Date(`${date}T00:00:00.000Z`) < oldest) return { kind: 'not-flight' };
 
   return flightNumber
     ? { kind: 'ready', query: { kind: 'flight', flightNumber, date } }
@@ -408,7 +398,7 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
 
 export function formatFlightStatusResults(results: FlightStatusResults): string {
   const q = results.query;
-  const subject = q.kind === 'flight' ? 'that flight' : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
+  const subject = q.kind === 'flight' ? 'the flight you asked about' : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
   const sections: string[] = [];
   const add = (title: string, lines: string[]): void => {
     if (lines.length > 0) sections.push(`${title}\n${lines.map((line) => `- ${line}`).join('\n')}`);
@@ -418,7 +408,7 @@ export function formatFlightStatusResults(results: FlightStatusResults): string 
   add('Already landed today:', results.landed);
 
   if (sections.length === 0) {
-    return `I can't see any flights for ${subject} on ${q.date} right now. Checked at ${results.checkedAt} (Lagos time).`;
+    return `I can't see any flights for ${subject} on ${q.date} right now. Checked at ${lagosTime(results.checkedAt) ?? 'just now'} (Lagos time).`;
   }
-  return `Flights for ${subject} on ${q.date} (Lagos time), checked at ${results.checkedAt}:\n\n${sections.join('\n\n')}`;
+  return `Results for ${subject} on ${q.date} (Lagos time), checked at ${lagosTime(results.checkedAt) ?? 'just now'}:\n\n${sections.join('\n\n')}`;
 }
