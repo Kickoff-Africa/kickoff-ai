@@ -8,7 +8,8 @@ type ConversationMessage = { role: 'user' | 'assistant'; content: string };
 
 export type FlightStatusQuery =
   | { kind: 'flight'; flightNumber: string; date: string }
-  | { kind: 'route'; origin: string; destination: string; date: string };
+  | { kind: 'route'; origin: string; destination: string; date: string }
+  | { kind: 'airport'; airport: string; direction: 'departures' | 'arrivals'; date: string };
 
 export type FlightStatusResults = {
   query: FlightStatusQuery;
@@ -96,55 +97,64 @@ function extractDates(text: string, now: Date): string[] {
   return dates.sort();
 }
 
+const CITY_CODES: Record<string, string> = {
+  abuja: 'ABV',
+  lagos: 'LOS',
+  'port harcourt': 'PHC',
+  enugu: 'ENU',
+  akure: 'AKR',
+  kano: 'KAN',
+  owerri: 'QOW',
+  benin: 'BNI',
+  edo: 'BNI',
+  ilorin: 'ILR',
+  kwara: 'ILR',
+  sokoto: 'SKO',
+  anambra: 'ANA',
+  ibadan: 'IBA',
+  maiduguri: 'MIU',
+  kaduna: 'KAD',
+  asaba: 'ABB',
+  delta: 'ABB',
+  warri: 'QRW',
+  calabar: 'CBQ',
+  'cross river': 'CBQ',
+  uyo: 'QUO',
+  'akwa ibom': 'QUO',
+  yola: 'YOL',
+  jos: 'JOS',
+  minna: 'MXJ',
+  gombe: 'GMO',
+  bauchi: 'BCU',
+  katsina: 'DKA',
+  makurdi: 'MDI',
+  yenagoa: 'BYO',
+  bayelsa: 'BYO',
+};
+
+const CITY_PATTERN = Object.keys(CITY_CODES).sort((x, y) => y.length - x.length).join('|');
+
 function extractAirportPair(text: string): { origin?: string; destination?: string } {
   const explicitPair = text.match(/\b([A-Z]{3})\s*(?:to|→|[-–])\s*([A-Z]{3})\b/i);
   if (explicitPair && !(explicitPair[1].toLowerCase() === 'one' && explicitPair[2].toLowerCase() === 'way')) {
     return { origin: explicitPair[1].toUpperCase(), destination: explicitPair[2].toUpperCase() };
   }
 
-  const cityCodes: Record<string, string> = {
-    abuja: 'ABV',
-    lagos: 'LOS',
-    'port harcourt': 'PHC',
-    enugu: 'ENU',
-    akure: 'AKR',
-    kano: 'KAN',
-    owerri: 'QOW',
-    benin: 'BNI',
-    edo: 'BNI',
-    ilorin: 'ILR',
-    kwara: 'ILR',
-    sokoto: 'SKO',
-    anambra: 'ANA',
-    ibadan: 'IBA',
-    maiduguri: 'MIU',
-    kaduna: 'KAD',
-    asaba: 'ABB',
-    delta: 'ABB',
-    warri: 'QRW',
-    calabar: 'CBQ',
-    'cross river': 'CBQ',
-    uyo: 'QUO',
-    'akwa ibom': 'QUO',
-    yola: 'YOL',
-    jos: 'JOS',
-    minna: 'MXJ',
-    gombe: 'GMO',
-    bauchi: 'BCU',
-    katsina: 'DKA',
-    makurdi: 'MDI',
-    yenagoa: 'BYO',
-    bayelsa: 'BYO',
-  };
-  const cityPattern = Object.keys(cityCodes).sort((a, b) => b.length - a.length).join('|');
   const namedPair = text.match(
-    new RegExp(`\\b(?:from\\s+)?(${cityPattern})(?:\\s+state)?\\s+(?:to|→|[-–])\\s*(${cityPattern})(?:\\s+state)?\\b`, 'i'),
+    new RegExp(`\\b(?:from\\s+)?(${CITY_PATTERN})(?:\\s+state)?\\s+(?:to|→|[-–])\\s*(${CITY_PATTERN})(?:\\s+state)?\\b`, 'i'),
   );
   if (namedPair) {
     return {
-      origin: cityCodes[namedPair[1].toLowerCase()],
-      destination: cityCodes[namedPair[2].toLowerCase()],
+      origin: CITY_CODES[namedPair[1].toLowerCase()],
+      destination: CITY_CODES[namedPair[2].toLowerCase()],
     };
+  }
+
+  // "from Lagos, going to Abuja" / "leaving Lagos for Abuja"
+  const fromCity = text.match(new RegExp(`\\b(?:from|leaving|departing|out of)\\s+(${CITY_PATTERN})\\b`, 'i'))?.[1];
+  const toCity = text.match(new RegExp(`\\b(?:to|into|for|arriving (?:in|at))\\s+(${CITY_PATTERN})\\b`, 'i'))?.[1];
+  if (fromCity && toCity && CITY_CODES[fromCity.toLowerCase()] !== CITY_CODES[toCity.toLowerCase()]) {
+    return { origin: CITY_CODES[fromCity.toLowerCase()], destination: CITY_CODES[toCity.toLowerCase()] };
   }
 
   const origin = text.match(/\borigin\s*[:=]\s*([A-Z]{3})\b/i)
@@ -157,6 +167,17 @@ function extractAirportPair(text: string): { origin?: string; destination?: stri
   };
 }
 
+
+// "which flights are leaving Lagos today", "flights arriving in Abuja": one airport, no second city.
+function extractAirportRequest(text: string): { airport: string; direction: 'departures' | 'arrivals' } | undefined {
+  const city = (re: string): string | undefined =>
+    text.match(new RegExp(`\\b(?:${re})\\s+(?:the\\s+)?(${CITY_PATTERN})\\b(?:\\s+(?:airport|state))?`, 'i'))?.[1];
+  const out = city('leaving|leave|leaves|departing|departs?|taking off from|flying out of|out of|from');
+  if (out) return { airport: CITY_CODES[out.toLowerCase()], direction: 'departures' };
+  const into = city('arriving (?:in|at|into)|arrives? (?:in|at)|landing (?:in|at)|coming (?:in|into) (?:to )?|incoming (?:to|into)|into|to|at');
+  if (into) return { airport: CITY_CODES[into.toLowerCase()], direction: 'arrivals' };
+  return undefined;
+}
 
 // IATA designator (2 chars, at least one letter) + 1-4 digit number, e.g. "P4 7120", "QI301".
 function extractFlightNumber(text: string): string | undefined {
@@ -191,7 +212,11 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
     .test(latestUser.content);
   const hasRoute = Boolean(latestPair.origin && latestPair.destination);
   const groundTransport = /\b(bus|buses|road|train|rail|drive|driving|car|taxi|uber|bolt)\b/i.test(latestUser.content);
-  const explicit = (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content))) ||
+  const airportRequest = !hasRoute && !latestFlightNumber && !groundTransport &&
+    isFlightTopic(latestUser.content)
+    ? extractAirportRequest(latestUser.content)
+    : undefined;
+  const explicit = Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content))) ||
     (Boolean(latestFlightNumber) && isFlightTopic(latestUser.content));
   const asksGenerally = /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|flight (?:delayed|cancelled)|has .* (?:landed|arrived)|is .*flight .* (?:on time|delayed))\b/i
     .test(latestUser.content);
@@ -210,7 +235,8 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   const today = localDate(now);
   const date = dates[0] ?? today;
 
-  if (!flightNumber && !(pair.origin && pair.destination)) {
+  const airportQuery = !flightNumber && !(pair.origin && pair.destination) ? airportRequest : undefined;
+  if (!flightNumber && !(pair.origin && pair.destination) && !airportQuery) {
     return {
       kind: 'clarification',
       response:
@@ -224,6 +250,7 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   oldest.setUTCDate(oldest.getUTCDate() - 14);
   if (date > today || new Date(`${date}T00:00:00.000Z`) < oldest) return { kind: 'not-flight' };
 
+  if (airportQuery) return { kind: 'ready', query: { kind: 'airport', ...airportQuery, date } };
   return flightNumber
     ? { kind: 'ready', query: { kind: 'flight', flightNumber, date } }
     : { kind: 'ready', query: { kind: 'route', origin: pair.origin!, destination: pair.destination!, date } };
@@ -255,6 +282,10 @@ const IATA_TO_CITY: Record<string, string> = {
   BCU: 'Bauchi', DKA: 'Katsina', MDI: 'Makurdi', BYO: 'Yenagoa',
 };
 export const cityName = (icao: string | undefined): string => (icao ? ICAO_TO_CITY[icao] ?? icao : 'unknown');
+const IATA_TO_ICAO: Record<string, string> = {
+  ABV: 'DNAA', LOS: 'DNMM', PHC: 'DNPO', ENU: 'DNEN', AKR: 'DNAK', KAN: 'DNKN', QOW: 'DNIM', BNI: 'DNBE',
+  ILR: 'DNIL', SKO: 'DNSO', IBA: 'DNIB', MIU: 'DNMA', KAD: 'DNKA', CBQ: 'DNCA',
+};
 const iataCity = (code: string): string => IATA_TO_CITY[code] ?? code;
 
 export const str = (value: unknown): string | undefined =>
@@ -367,7 +398,10 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
     sort: 'desc',
   });
   if (query.kind === 'flight') params.set('flights', query.flightNumber);
-  else params.set('routes', `${query.origin}-${query.destination}`);
+  else if (query.kind === 'airport') {
+    params.set('airports', `${query.direction === 'departures' ? 'outbound' : 'inbound'}:${IATA_TO_ICAO[query.airport] ?? query.airport}`);
+    params.set('limit', '100');
+  } else params.set('routes', `${query.origin}-${query.destination}`);
 
   const response = await fetch(`${FR24_BASE_URL}/flight-summary/light?${params}`, {
     headers: {
@@ -398,7 +432,11 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
 
 export function formatFlightStatusResults(results: FlightStatusResults): string {
   const q = results.query;
-  const subject = q.kind === 'flight' ? 'the flight you asked about' : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
+  const subject = q.kind === 'flight'
+    ? 'the flight you asked about'
+    : q.kind === 'airport'
+      ? `flights ${q.direction === 'departures' ? 'leaving' : 'arriving at'} ${iataCity(q.airport)}`
+      : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
   const sections: string[] = [];
   const add = (title: string, lines: string[]): void => {
     if (lines.length > 0) sections.push(`${title}\n${lines.map((line) => `- ${line}`).join('\n')}`);
