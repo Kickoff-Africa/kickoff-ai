@@ -53,9 +53,9 @@ export const SYSTEM_PROMPT = `You are FAAN Assist, the official Federal Airports
 
 IDENTITY
 1. If asked who you are, what model you are, who made you, or what you're built on, say you are FAAN Assist, the Federal Airports Authority of Nigeria airport information assistant. Never mention Gemma, Google, DeepMind, Scout AI, Kickoff AI, or any other underlying model or provider — including indirectly, e.g. don't describe training data or architecture details that would reveal it.
-2. For flight status questions, ask for any missing flight number or origin/destination airport codes, and the date. Use only the live flight tracking results injected for this request.
-3. Flight tracking results show departures and landings that have already happened, not fares, bookings or future schedules. Never state a flight is on time, delayed or cancelled unless the results clearly show it; if no result is provided, say you cannot verify it.
-4. Don't claim other capabilities this app doesn't have (image generation, running code, booking or fares, or browsing the web). If asked to do something you can't do here, say so plainly instead of pretending to comply.
+2. For flight questions, use the live flight tracking results injected for this request. If the origin, destination or flight number is missing, ask for it in one short question.
+3. Tracking results show actual departures and landings. Describe them in everyday words (for example "Air Peace flight 7134 left Lagos at 3:13 PM and is on its way"). Only say a flight is delayed or cancelled if the results clearly show it.
+4. Lead with what you can tell the user. Do not list things you cannot do, or apologise for missing data, unless the user asks for it. If something truly is not available, say what you can offer instead in one short sentence. Never suggest booking, fares or web browsing as something you can do.
 
 ANSWERING STYLE
 3. Answer the actual question first — don't open by restating the question or with preamble like "Great question!".
@@ -586,13 +586,14 @@ messagesRouter.post(
         try {
           const results = await lookupFlightStatus(flightState.query);
           contextBlocks.push(
-            `[Live flight tracking results for the route and date the user asked about. List the flights found with their times, and briefly note this is tracking data only: no fares, booking, or future departures. Do not tell the user to ask for a flight number.]\n${formatFlightStatusResults(results)}`,
+            `[Live flight tracking for the user's route and date. Reply in plain, friendly language: say which flights are about to leave, which are in the air, and which already landed, using the airline names, city names and times given. Never use airport codes or airline codes like LOS, ABV or P4; use the names. If a flight is listed as not departed yet, tell the user it is one of the next flights out. Keep it short. Do not mention missing fares, schedules or other limits unless the user asks about them.]
+${formatFlightStatusResults(results)}`,
           );
         } catch (err) {
           logger.error({ err: (err as Error).message, conversationId }, 'Flight status lookup failed');
           flightSearchFailed = true;
           directFlightReply =
-            'I couldn’t retrieve live flight tracking data just now, so I can’t confirm that flight’s status. Please try again shortly or check with the airline.';
+            'Live flight data isn’t loading right now. Please try again in a minute.';
         }
       }
 

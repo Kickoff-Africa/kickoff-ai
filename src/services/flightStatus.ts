@@ -13,8 +13,9 @@ export type FlightStatusQuery =
 export type FlightStatusResults = {
   query: FlightStatusQuery;
   checkedAt: string;
-  flights: string[];
-  total: number;
+  upcoming: string[];
+  airborne: string[];
+  landed: string[];
 };
 
 export class FlightStatusError extends Error {
@@ -149,7 +150,7 @@ function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
   return messages
     .filter((message) => message.role === 'assistant')
     .slice(-2)
-    .some((message) => message.content.includes('To look up flight status'));
+    .some((message) => message.content.includes('Which flight or route should I check?'));
 }
 
 export function getFlightRequestState(messages: ConversationMessage[], now = new Date()):
@@ -191,16 +192,15 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
     return {
       kind: 'clarification',
       response:
-        'To look up flight status, please send the flight number (for example, P4 7120) ' +
-        'or the route (for example, ABV to LOS), and the date if it is not today.',
+        'Which flight or route should I check? Send a flight number (for example, P4 7120) ' +
+        'or a route (for example, Lagos to Abuja).',
     };
   }
   if (date > today) {
     return {
       kind: 'clarification',
       response:
-        'I can only look up flights that have already operated or are in the air today, not future departures. ' +
-        'Please send today’s date or a recent one, or check the airline directly for future schedules.',
+        'I can check flights for today and the past two weeks. Which day should I look at?',
     };
   }
   const oldest = new Date(`${today}T00:00:00.000Z`);
@@ -208,7 +208,7 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   if (new Date(`${date}T00:00:00.000Z`) < oldest) {
     return {
       kind: 'clarification',
-      response: 'I can only look back 14 days. Please send a more recent date.',
+      response: 'I can check flights for today and the past two weeks. Which day should I look at?',
     };
   }
 
@@ -228,13 +228,19 @@ function dayRangeUtc(date: string): { from: string; to: string } {
 
 type Fr24Flight = Record<string, unknown>;
 
-// The light summary only returns ICAO airport codes; show the IATA codes users know.
-const ICAO_TO_IATA: Record<string, string> = {
-  DNAA: 'ABV', DNMM: 'LOS', DNPO: 'PHC', DNEN: 'ENU', DNAK: 'AKR', DNKN: 'KAN',
-  DNIM: 'QOW', DNBE: 'BNI', DNIL: 'ILR', DNSO: 'SKO', DNIB: 'IBA', DNMA: 'MIU',
-  DNKA: 'KAD', DNCA: 'CBQ',
+// The light summary only returns ICAO airport codes; show city names people recognise.
+const ICAO_TO_CITY: Record<string, string> = {
+  DNAA: 'Abuja', DNMM: 'Lagos', DNPO: 'Port Harcourt', DNEN: 'Enugu', DNAK: 'Akure', DNKN: 'Kano',
+  DNIM: 'Owerri', DNBE: 'Benin', DNIL: 'Ilorin', DNSO: 'Sokoto', DNIB: 'Ibadan', DNMA: 'Maiduguri',
+  DNKA: 'Kaduna', DNCA: 'Calabar', DNYO: 'Yola', DNJO: 'Jos', DNMN: 'Minna', DNAI: 'Uyo',
 };
-const airportCode = (icao: string | undefined): string => (icao ? ICAO_TO_IATA[icao] ?? icao : '?');
+const IATA_TO_CITY: Record<string, string> = {
+  ABV: 'Abuja', LOS: 'Lagos', PHC: 'Port Harcourt', ENU: 'Enugu', AKR: 'Akure', KAN: 'Kano',
+  QOW: 'Owerri', BNI: 'Benin', ILR: 'Ilorin', SKO: 'Sokoto', IBA: 'Ibadan', MIU: 'Maiduguri',
+  KAD: 'Kaduna', CBQ: 'Calabar', ANA: 'Anambra',
+};
+const cityName = (icao: string | undefined): string => (icao ? ICAO_TO_CITY[icao] ?? icao : 'unknown');
+const iataCity = (code: string): string => IATA_TO_CITY[code] ?? code;
 
 const str = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
@@ -249,20 +255,90 @@ function lagosTime(value: unknown): string | undefined {
   }).format(date);
 }
 
-function formatFlight(item: Fr24Flight): string {
-  const name = str(item.flight) ?? str(item.callsign) ?? 'Flight';
-  const origin = airportCode(str(item.orig_icao));
-  const destination = airportCode(str(item.dest_icao_actual) ?? str(item.dest_icao));
-  const airline = str(item.operating_as) ?? str(item.painted_as);
+// Fallback only: names normally come from the Flightradar24 airlines endpoint.
+const AIRLINES: Record<string, string> = {
+  P4: 'Air Peace', '4U': 'XEJet', UN: 'United Nigeria', QI: 'Ibom Air', W3: 'Arik Air',
+  N2: 'Aero Contractors', EE: 'Enugu Air', '9J': 'Dana Air', VM: 'Max Air', OJ: 'Overland Airways',
+};
+
+type FlightState = 'upcoming' | 'airborne' | 'landed';
+type ParsedFlight = { line: string; state: FlightState; sortKey: string };
+
+// Returns undefined for non-passenger traffic (private jets, cargo, registrations as flight IDs).
+function parseFlight(item: Fr24Flight, names: Map<string, string>): ParsedFlight | undefined {
+  const number = str(item.flight);
+  const match = number?.match(/^([A-Z0-9]{2})(\d{1,4})$/);
+  if (!match || /^N\d/.test(match[1] + match[2])) return undefined;
+
+  const operator = str(item.operating_as);
+  const airline = (operator && names.get(operator)) || AIRLINES[match[1]];
+  const name = airline ? `${airline} flight ${match[2]}` : `Flight ${match[1]}${match[2]}`;
+  const origin = cityName(str(item.orig_icao));
+  const destination = cityName(str(item.dest_icao_actual) ?? str(item.dest_icao));
   const takeoff = lagosTime(item.datetime_takeoff);
   const landed = lagosTime(item.datetime_landed);
-  const ended = item.flight_ended === true;
 
-  const status = landed ? `landed ${landed}`
-    : takeoff && !ended ? `in the air, departed ${takeoff}`
-      : takeoff ? `departed ${takeoff}`
-        : 'no departure recorded yet';
-  return `${name}${airline ? ` (${airline})` : ''}: ${origin} → ${destination} — ${status} (Lagos time)`;
+  const state: FlightState = landed ? 'landed' : takeoff && item.flight_ended !== true ? 'airborne' : takeoff ? 'landed' : 'upcoming';
+  const detail = state === 'landed'
+    ? `${takeoff ? `left ${takeoff}, ` : ''}landed ${landed ?? 'recently'}`
+    : state === 'airborne'
+      ? `left ${takeoff}, now in the air`
+      : 'not departed yet';
+  return {
+    line: `${name}, ${origin} to ${destination}: ${detail}`,
+    state,
+    sortKey: str(item.first_seen) ?? str(item.datetime_takeoff) ?? '',
+  };
+}
+
+const AIRLINE_CACHE_MS = 7 * 24 * 3600 * 1000; // airline names rarely change; well under FR24's 30-day storage limit
+const airlineNameCache = new Map<string, { name: string | null; at: number }>();
+
+async function fetchAirlineName(icao: string): Promise<string | null> {
+  const cached = airlineNameCache.get(icao);
+  if (cached && Date.now() - cached.at < AIRLINE_CACHE_MS) return cached.name;
+  try {
+    const response = await fetch(`${FR24_BASE_URL}/static/airlines/${encodeURIComponent(icao)}/light`, {
+      headers: {
+        Accept: 'application/json',
+        'Accept-Version': 'v1',
+        Authorization: `Bearer ${config.fr24ApiToken}`,
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) return null; // not cached, so a later request retries
+    const body = await response.json() as { name?: unknown };
+    const name = str(body.name) ?? null;
+    airlineNameCache.set(icao, { name, at: Date.now() });
+    return name;
+  } catch {
+    return null;
+  }
+}
+
+// Looks up each operating airline's name once; failures just fall back to the built-in names.
+async function getAirlineNames(data: Fr24Flight[]): Promise<Map<string, string>> {
+  const codes = [...new Set(data.map((item) => str(item.operating_as)).filter((c): c is string => Boolean(c)))].slice(0, 15);
+  const names = new Map<string, string>();
+  await Promise.all(codes.map(async (code) => {
+    const name = await fetchAirlineName(code);
+    if (name) names.set(code, name);
+  }));
+  return names;
+}
+
+function groupFlights(data: Fr24Flight[], names: Map<string, string>): Pick<FlightStatusResults, 'upcoming' | 'airborne' | 'landed'> {
+  const parsed = data
+    .map((item) => parseFlight(item, names))
+    .filter((flight): flight is ParsedFlight => Boolean(flight))
+    .sort((x, y) => x.sortKey.localeCompare(y.sortKey));
+  const pick = (state: FlightState): string[] =>
+    parsed.filter((flight) => flight.state === state).map((flight) => flight.line);
+  return {
+    upcoming: pick('upcoming').slice(0, MAX_FLIGHTS_REPORTED),
+    airborne: pick('airborne').slice(0, MAX_FLIGHTS_REPORTED),
+    landed: pick('landed').slice(-MAX_FLIGHTS_REPORTED),
+  };
 }
 
 export async function lookupFlightStatus(query: FlightStatusQuery): Promise<FlightStatusResults> {
@@ -301,24 +377,23 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
   return {
     query,
     checkedAt: new Date().toISOString(),
-    flights: data.slice(0, MAX_FLIGHTS_REPORTED).map(formatFlight),
-    total: data.length,
+    ...groupFlights(data, await getAirlineNames(data)),
   };
 }
 
 export function formatFlightStatusResults(results: FlightStatusResults): string {
   const q = results.query;
-  const subject = q.kind === 'flight' ? `flight ${q.flightNumber}` : `${q.origin} to ${q.destination}`;
-  if (results.flights.length === 0) {
-    return [
-      `No tracked flights were found for ${subject} on ${q.date}.`,
-      'This may mean the flight did not operate, has not departed yet, or is not tracked. It is not confirmation that the flight is cancelled.',
-      `Checked at: ${results.checkedAt}`,
-    ].join('\n');
+  const subject = q.kind === 'flight' ? `flight ${q.flightNumber}` : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
+  const sections: string[] = [];
+  const add = (title: string, lines: string[]): void => {
+    if (lines.length > 0) sections.push(`${title}\n${lines.map((line) => `- ${line}`).join('\n')}`);
+  };
+  add('Not departed yet (next ones out, earliest first):', results.upcoming);
+  add('In the air now:', results.airborne);
+  add('Already landed today:', results.landed);
+
+  if (sections.length === 0) {
+    return `No flights for ${subject} showed up in tracking on ${q.date} yet. Times are Lagos time. Checked at ${results.checkedAt}.`;
   }
-  return [
-    `Flight tracking data for ${subject} on ${q.date}, checked at ${results.checkedAt}${results.total > results.flights.length ? ` (showing ${results.flights.length} of ${results.total})` : ''}.`,
-    ...results.flights.map((flight, index) => `${index + 1}. ${flight}`),
-    'This data covers flights that have departed or are in the air. It has no fares, bookings, gates or scheduled times, and does not list flights that have not yet departed.',
-  ].join('\n');
+  return `Flights for ${subject} on ${q.date} (Lagos time), checked at ${results.checkedAt}:\n\n${sections.join('\n\n')}`;
 }
