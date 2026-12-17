@@ -214,8 +214,8 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
     return {
       kind: 'clarification',
       response:
-        'Which flight or route should I check? Send a flight number (for example, P4 7120) ' +
-        'or a route (for example, Lagos to Abuja).',
+        'Which flight or route should I check? Tell me where it is going from and to ' +
+        '(for example, Lagos to Abuja), or send the flight number if you have it.',
     };
   }
   if (date > today) {
@@ -297,7 +297,7 @@ function parseFlight(item: Fr24Flight, names: Map<string, string>): ParsedFlight
 
   const operator = str(item.operating_as);
   const airline = (operator && names.get(operator)) || AIRLINES[match[1]];
-  const name = airline ? `${airline} flight ${match[2]}` : `Flight ${match[1]}${match[2]}`;
+  const name = airline ? `${airline} flight` : 'A flight';
   const origin = cityName(str(item.orig_icao));
   const destination = cityName(str(item.dest_icao_actual) ?? str(item.dest_icao));
   const takeoff = lagosTime(item.datetime_takeoff);
@@ -408,7 +408,7 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
 
 export function formatFlightStatusResults(results: FlightStatusResults): string {
   const q = results.query;
-  const subject = q.kind === 'flight' ? `flight ${q.flightNumber}` : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
+  const subject = q.kind === 'flight' ? 'that flight' : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
   const sections: string[] = [];
   const add = (title: string, lines: string[]): void => {
     if (lines.length > 0) sections.push(`${title}\n${lines.map((line) => `- ${line}`).join('\n')}`);

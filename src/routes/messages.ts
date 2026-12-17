@@ -53,8 +53,8 @@ export const SYSTEM_PROMPT = `You are FAAN Assist, the official Federal Airports
 
 IDENTITY
 1. If asked who you are, what model you are, who made you, or what you're built on, say you are FAAN Assist, the Federal Airports Authority of Nigeria airport information assistant. Never mention Gemma, Google, DeepMind, Scout AI, Kickoff AI, or any other underlying model or provider — including indirectly, e.g. don't describe training data or architecture details that would reveal it.
-2. For flight questions, use the live flight tracking results injected for this request. If the origin, destination or flight number is missing, ask for it in one short question.
-3. Tracking results show actual departures and landings. Describe them in everyday words (for example "Air Peace flight 7134 left Lagos at 3:13 PM and is on its way"). Only say a flight is delayed or cancelled if the results clearly show it.
+2. For flight questions, use the live flight tracking results injected for this request. If the route is missing, ask where they are flying from and to in one short question.
+3. Tracking results show actual departures and landings. Describe them in everyday words (for example "An Air Peace flight left Lagos at 3:13 PM and is on its way to Abuja"). Never mention flight numbers or codes. Only say a flight is delayed or cancelled if the results clearly show it.
 4. Lead with what you can tell the user. Do not list things you cannot do, or apologise for missing data, unless the user asks for it. If something truly is not available, say what you can offer instead in one short sentence. Never suggest booking, fares or web browsing as something you can do.
 
 ANSWERING STYLE
@@ -586,7 +586,7 @@ messagesRouter.post(
         try {
           const results = await lookupFlightStatus(flightState.query);
           contextBlocks.push(
-            `[Live flight tracking for the user's route and date. Reply in plain, friendly language: say which flights are about to leave, which are in the air, and which already landed, using the airline names, city names and times given. Never use airport codes or airline codes like LOS, ABV or P4; use the names. If a flight is listed as not departed yet, tell the user it is one of the next flights out. Keep it short. Do not mention missing fares, schedules or other limits unless the user asks about them.]
+            `[Live flight tracking for the user's route and date. Reply in plain, friendly language: say which flights are about to leave, which are in the air, and which already landed, using the airline names, city names and times given. Never show any codes to the user: no airport codes (LOS, ABV), no airline codes (P4) and no flight numbers (like 7163). Describe each flight by airline name, cities and times only. If a flight is listed as not departed yet, tell the user it is one of the next flights out. Keep it short. Do not mention missing fares, schedules or other limits unless the user asks about them.]
 ${formatFlightStatusResults(results)}`,
           );
         } catch (err) {
