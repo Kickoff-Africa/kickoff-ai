@@ -8,8 +8,9 @@ type ConversationMessage = { role: 'user' | 'assistant'; content: string };
 
 export type FlightStatusQuery =
   | { kind: 'flight'; flightNumber: string; date: string }
-  | { kind: 'route'; origin: string; destination: string; date: string }
-  | { kind: 'airport'; airport: string; direction: 'departures' | 'arrivals'; date: string };
+  | { kind: 'route'; origin: string; destination: string; date: string; airline?: string }
+  | { kind: 'airport'; airport: string; direction: 'departures' | 'arrivals'; date: string; airline?: string }
+  | { kind: 'abroad'; city: string; direction: 'departures' | 'arrivals'; date: string; airline?: string };
 
 export type FlightStatusResults = {
   query: FlightStatusQuery;
@@ -115,7 +116,7 @@ const CITY_CODES: Record<string, string> = {
   maiduguri: 'MIU',
   kaduna: 'KAD',
   asaba: 'ABB',
-  delta: 'ABB',
+  'delta state': 'ABB',
   warri: 'QRW',
   calabar: 'CBQ',
   'cross river': 'CBQ',
@@ -130,6 +131,35 @@ const CITY_CODES: Record<string, string> = {
   makurdi: 'MDI',
   yenagoa: 'BYO',
   bayelsa: 'BYO',
+  london: 'LHR',
+  heathrow: 'LHR',
+  gatwick: 'LGW',
+  dubai: 'DXB',
+  doha: 'DOH',
+  istanbul: 'IST',
+  johannesburg: 'JNB',
+  accra: 'ACC',
+  atlanta: 'ATL',
+  'new york': 'JFK',
+  frankfurt: 'FRA',
+  amsterdam: 'AMS',
+  nairobi: 'NBO',
+  kigali: 'KGL',
+  cairo: 'CAI',
+  casablanca: 'CMN',
+  'addis ababa': 'ADD',
+  paris: 'CDG',
+  washington: 'IAD',
+  lome: 'LFW',
+  entebbe: 'EBB',
+  luanda: 'LAD',
+  freetown: 'FNA',
+  dakar: 'DSS',
+  cotonou: 'COO',
+  douala: 'DLA',
+  libreville: 'LBV',
+  conakry: 'CKY',
+  abidjan: 'ABJ',
 };
 
 const CITY_PATTERN = Object.keys(CITY_CODES).sort((x, y) => y.length - x.length).join('|');
@@ -152,7 +182,7 @@ function extractAirportPair(text: string): { origin?: string; destination?: stri
 
   // "from Lagos, going to Abuja" / "leaving Lagos for Abuja"
   const fromCity = text.match(new RegExp(`\\b(?:from|leaving|departing|out of)\\s+(${CITY_PATTERN})\\b`, 'i'))?.[1];
-  const toCity = text.match(new RegExp(`\\b(?:to|into|for|arriving (?:in|at))\\s+(${CITY_PATTERN})\\b`, 'i'))?.[1];
+  const toCity = text.match(new RegExp(`\\b(?:to|into|for|arriving (?:in|at)|arrives? (?:in|at)?|lands? (?:in|at)?|landing (?:in|at)?)\\s*(${CITY_PATTERN})\\b`, 'i'))?.[1];
   if (fromCity && toCity && CITY_CODES[fromCity.toLowerCase()] !== CITY_CODES[toCity.toLowerCase()]) {
     return { origin: CITY_CODES[fromCity.toLowerCase()], destination: CITY_CODES[toCity.toLowerCase()] };
   }
@@ -168,14 +198,32 @@ function extractAirportPair(text: string): { origin?: string; destination?: stri
 }
 
 
+// An airline named in the question narrows the answer to that airline.
+const AIRLINE_ALIASES = [
+  'virgin atlantic', 'british airways', 'emirates', 'qatar airways', 'turkish airlines', 'air peace', 'arik',
+  'overland', 'green africa', 'rano', 'max air', 'umza', 'aero contractors', 'ibom air', 'enugu air', 'valuejet',
+  'value jet', 'united nigeria', 'delta', 'lufthansa', 'klm', 'air france', 'ethiopian', 'egyptair', 'rwandair',
+  'kenya airways', 'south african', 'asky', 'uganda airlines', 'avion express', 'flyyo',
+];
+function extractAirline(text: string): string | undefined {
+  const lower = text.toLowerCase();
+  const alias = AIRLINE_ALIASES.find((name) => new RegExp(`(?<![a-z])${name.replace(/\s+/g, '\\s+')}(?![a-z])`).test(lower));
+  return alias?.replace('value jet', 'valuejet');
+}
+
 // "which flights are leaving Lagos today", "flights arriving in Abuja": one airport, no second city.
-function extractAirportRequest(text: string): { airport: string; direction: 'departures' | 'arrivals' } | undefined {
+// A foreign city on its own ("flights to Dubai") is looked up against Nigeria's international airports.
+const NIGERIAN_INTERNATIONAL_HUBS = ['LOS', 'ABV', 'PHC'];
+const FOREIGN_CODES = new Set(['LHR', 'LGW', 'DXB', 'DOH', 'IST', 'JNB', 'ACC', 'ATL', 'JFK', 'FRA', 'AMS', 'NBO', 'KGL',
+  'CAI', 'CMN', 'ADD', 'CDG', 'IAD', 'LFW', 'EBB', 'LAD', 'FNA', 'DSS', 'COO', 'DLA', 'LBV', 'CKY', 'ABJ']);
+
+function extractAirportRequest(text: string): { airport: string; direction: 'departures' | 'arrivals'; foreign: boolean } | undefined {
   const city = (re: string): string | undefined =>
     text.match(new RegExp(`\\b(?:${re})\\s+(?:the\\s+)?(${CITY_PATTERN})\\b(?:\\s+(?:airport|state))?`, 'i'))?.[1];
   const out = city('leaving|leave|leaves|departing|departs?|taking off from|flying out of|out of|from');
-  if (out) return { airport: CITY_CODES[out.toLowerCase()], direction: 'departures' };
+  if (out) return { airport: CITY_CODES[out.toLowerCase()], direction: 'departures', foreign: FOREIGN_CODES.has(CITY_CODES[out.toLowerCase()]) };
   const into = city('arriving (?:in|at|into)|arrives? (?:in|at)|landing (?:in|at)|coming (?:in|into) (?:to )?|incoming (?:to|into)|into|to|at');
-  if (into) return { airport: CITY_CODES[into.toLowerCase()], direction: 'arrivals' };
+  if (into) return { airport: CITY_CODES[into.toLowerCase()], direction: 'arrivals', foreign: FOREIGN_CODES.has(CITY_CODES[into.toLowerCase()]) };
   return undefined;
 }
 
@@ -186,7 +234,7 @@ function extractFlightNumber(text: string): string | undefined {
 }
 
 function isFlightTopic(content: string): boolean {
-  return /\b(flights?|fly(?:ing)?|landed|arriv\w*|depart\w*|delay\w*|cancel\w*|boarding|airline|status|on time|late|what time)\b/i.test(content);
+  return /\b(flights?|fly(?:ing)?|landed|lands?|landing|arriv\w*|depart\w*|delay\w*|cancel\w*|boarding|airlines?|status|on time|late|what time)\b/i.test(content);
 }
 
 function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
@@ -250,10 +298,16 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   oldest.setUTCDate(oldest.getUTCDate() - 14);
   if (date > today || new Date(`${date}T00:00:00.000Z`) < oldest) return { kind: 'not-flight' };
 
-  if (airportQuery) return { kind: 'ready', query: { kind: 'airport', ...airportQuery, date } };
+  const airline = extractAirline(latestUser.content);
+  if (airportQuery) {
+    const { foreign, airport, direction } = airportQuery;
+    return foreign
+      ? { kind: 'ready', query: { kind: 'abroad', city: airport, direction, date, airline } }
+      : { kind: 'ready', query: { kind: 'airport', airport, direction, date, airline } };
+  }
   return flightNumber
     ? { kind: 'ready', query: { kind: 'flight', flightNumber, date } }
-    : { kind: 'ready', query: { kind: 'route', origin: pair.origin!, destination: pair.destination!, date } };
+    : { kind: 'ready', query: { kind: 'route', origin: pair.origin!, destination: pair.destination!, date, airline } };
 }
 
 // A Lagos calendar day (UTC+1, no DST) expressed as a UTC range for the API.
@@ -272,12 +326,21 @@ const ICAO_TO_CITY: Record<string, string> = {
   DNAA: 'Abuja', DNMM: 'Lagos', DNPO: 'Port Harcourt', DNEN: 'Enugu', DNAK: 'Akure', DNKN: 'Kano',
   DNIM: 'Owerri', DNBE: 'Benin', DNIL: 'Ilorin', DNSO: 'Sokoto', DNIB: 'Ibadan', DNMA: 'Maiduguri',
   DNKA: 'Kaduna', DNCA: 'Calabar', DNYO: 'Yola', DNJO: 'Jos', DNMN: 'Minna', DNAI: 'Uyo',
+  EGLL: 'London', EGKK: 'London', OMDB: 'Dubai', OTHH: 'Doha', LTFM: 'Istanbul', FAOR: 'Johannesburg',
+  DGAA: 'Accra', KATL: 'Atlanta', KJFK: 'New York', KEWR: 'New York', EDDF: 'Frankfurt', EHAM: 'Amsterdam',
+  HKJK: 'Nairobi', HRYR: 'Kigali', HECA: 'Cairo', GMMN: 'Casablanca', HAAB: 'Addis Ababa', LFPG: 'Paris',
+  KIAD: 'Washington', DXXX: 'Lome', HUEN: 'Entebbe', FNLU: 'Luanda', GFLL: 'Freetown', GOBD: 'Dakar',
+  GOOY: 'Dakar', DBBB: 'Cotonou', FKKD: 'Douala', FOOL: 'Libreville', GUCY: 'Conakry', DIAP: 'Abidjan',
   DNAS: 'Asaba', DNSU: 'Warri', DNGO: 'Gombe', DNBC: 'Bauchi', DNKT: 'Katsina', DNMK: 'Makurdi', DNBY: 'Yenagoa',
 };
 const IATA_TO_CITY: Record<string, string> = {
   ABV: 'Abuja', LOS: 'Lagos', PHC: 'Port Harcourt', ENU: 'Enugu', AKR: 'Akure', KAN: 'Kano',
   QOW: 'Owerri', BNI: 'Benin', ILR: 'Ilorin', SKO: 'Sokoto', IBA: 'Ibadan', MIU: 'Maiduguri',
   KAD: 'Kaduna', CBQ: 'Calabar', ANA: 'Anambra',
+  LHR: 'London', LGW: 'London', DXB: 'Dubai', DOH: 'Doha', IST: 'Istanbul', JNB: 'Johannesburg', ACC: 'Accra',
+  ATL: 'Atlanta', JFK: 'New York', FRA: 'Frankfurt', AMS: 'Amsterdam', NBO: 'Nairobi', KGL: 'Kigali', CAI: 'Cairo',
+  CMN: 'Casablanca', ADD: 'Addis Ababa', CDG: 'Paris', IAD: 'Washington', LFW: 'Lome', EBB: 'Entebbe', LAD: 'Luanda',
+  FNA: 'Freetown', DSS: 'Dakar', COO: 'Cotonou', DLA: 'Douala', LBV: 'Libreville', CKY: 'Conakry', ABJ: 'Abidjan',
   ABB: 'Asaba', QRW: 'Warri', QUO: 'Uyo', YOL: 'Yola', JOS: 'Jos', MXJ: 'Minna', GMO: 'Gombe',
   BCU: 'Bauchi', DKA: 'Katsina', MDI: 'Makurdi', BYO: 'Yenagoa',
 };
@@ -285,6 +348,8 @@ export const cityName = (icao: string | undefined): string => (icao ? ICAO_TO_CI
 const IATA_TO_ICAO: Record<string, string> = {
   ABV: 'DNAA', LOS: 'DNMM', PHC: 'DNPO', ENU: 'DNEN', AKR: 'DNAK', KAN: 'DNKN', QOW: 'DNIM', BNI: 'DNBE',
   ILR: 'DNIL', SKO: 'DNSO', IBA: 'DNIB', MIU: 'DNMA', KAD: 'DNKA', CBQ: 'DNCA',
+  LHR: 'EGLL', LGW: 'EGKK', DXB: 'OMDB', DOH: 'OTHH', JNB: 'FAOR', ACC: 'DGAA', ATL: 'KATL', JFK: 'KJFK',
+  FRA: 'EDDF', AMS: 'EHAM', NBO: 'HKJK', KGL: 'HRYR', CAI: 'HECA', CMN: 'GMMN', ADD: 'HAAB', CDG: 'LFPG',
 };
 const iataCity = (code: string): string => IATA_TO_CITY[code] ?? code;
 
@@ -308,7 +373,7 @@ export const AIRLINES: Record<string, string> = {
 };
 
 type FlightState = 'upcoming' | 'airborne' | 'landed';
-type ParsedFlight = { line: string; state: FlightState; sortKey: string };
+type ParsedFlight = { line: string; state: FlightState; sortKey: string; airline?: string };
 
 // Returns undefined for non-passenger traffic (private jets, cargo, registrations as flight IDs).
 function parseFlight(item: Fr24Flight, names: Map<string, string>): ParsedFlight | undefined {
@@ -319,8 +384,9 @@ function parseFlight(item: Fr24Flight, names: Map<string, string>): ParsedFlight
   const operator = str(item.operating_as);
   const airline = (operator && names.get(operator)) || AIRLINES[match[1]];
   const name = airline ? `${airline} flight` : 'A flight';
-  const origin = cityName(str(item.orig_icao));
-  const destination = cityName(str(item.dest_icao_actual) ?? str(item.dest_icao));
+  const chatCity = (icao: string | undefined): string => (icao && ICAO_TO_CITY[icao]) || 'another airport';
+  const origin = chatCity(str(item.orig_icao));
+  const destination = chatCity(str(item.dest_icao_actual) ?? str(item.dest_icao));
   const takeoff = lagosTime(item.datetime_takeoff);
   const landed = lagosTime(item.datetime_landed);
 
@@ -332,6 +398,7 @@ function parseFlight(item: Fr24Flight, names: Map<string, string>): ParsedFlight
       : 'not departed yet';
   return {
     line: `${name}, ${origin} to ${destination}: ${detail}`,
+    airline,
     state,
     sortKey: str(item.first_seen) ?? str(item.datetime_takeoff) ?? '',
   };
@@ -373,10 +440,32 @@ export async function getAirlineNames(data: Fr24Flight[]): Promise<Map<string, s
   return names;
 }
 
-function groupFlights(data: Fr24Flight[], names: Map<string, string>): Pick<FlightStatusResults, 'upcoming' | 'airborne' | 'landed'> {
+// Keeps flights that matter for the asked day: landed that day, still in the air, or tracked that day.
+// Long-haul flights are first tracked the day before they land, so the search window reaches back a day.
+function relevantToDay(item: Fr24Flight, from: number, to: number): boolean {
+  const at = (value: unknown): number | undefined => {
+    const raw = str(value);
+    if (!raw) return undefined;
+    const t = new Date(raw.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(raw) ? raw : `${raw}Z`).getTime();
+    return Number.isNaN(t) ? undefined : t;
+  };
+  const inDay = (t: number | undefined): boolean => t !== undefined && t >= from && t <= to;
+  const landed = at(item.datetime_landed);
+  const takeoff = at(item.datetime_takeoff);
+  if (landed !== undefined) return inDay(landed);
+  if (takeoff !== undefined) return item.flight_ended !== true || inDay(takeoff);
+  return inDay(at(item.first_seen));
+}
+
+function groupFlights(
+  data: Fr24Flight[],
+  names: Map<string, string>,
+  airline?: string,
+): Pick<FlightStatusResults, 'upcoming' | 'airborne' | 'landed'> {
   const parsed = data
     .map((item) => parseFlight(item, names))
     .filter((flight): flight is ParsedFlight => Boolean(flight))
+    .filter((flight) => !airline || flight.airline?.toLowerCase().includes(airline))
     .sort((x, y) => x.sortKey.localeCompare(y.sortKey));
   const pick = (state: FlightState): string[] =>
     parsed.filter((flight) => flight.state === state).map((flight) => flight.line);
@@ -391,8 +480,10 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
   if (!config.fr24ApiToken) throw new FlightStatusError('FR24_API_TOKEN is not configured.');
 
   const { from, to } = dayRangeUtc(query.date);
+  const widen = query.kind !== 'flight';
+  const searchFrom = widen ? `${new Date(new Date(from).getTime() - 24 * 3600 * 1000).toISOString().slice(0, 19)}Z` : from;
   const params = new URLSearchParams({
-    flight_datetime_from: from,
+    flight_datetime_from: searchFrom,
     flight_datetime_to: to,
     limit: '30',
     sort: 'desc',
@@ -401,6 +492,10 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
   else if (query.kind === 'airport') {
     params.set('airports', `${query.direction === 'departures' ? 'outbound' : 'inbound'}:${IATA_TO_ICAO[query.airport] ?? query.airport}`);
     params.set('limit', '100');
+  } else if (query.kind === 'abroad') {
+    params.set('routes', NIGERIAN_INTERNATIONAL_HUBS
+      .map((hub) => (query.direction === 'arrivals' ? `${hub}-${query.city}` : `${query.city}-${hub}`))
+      .join(','));
   } else params.set('routes', `${query.origin}-${query.destination}`);
 
   const response = await fetch(`${FR24_BASE_URL}/flight-summary/light?${params}`, {
@@ -422,11 +517,13 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
     throw new FlightStatusError('Flightradar24 returned an unexpected response.');
   }
 
-  const data = payload.data as Fr24Flight[];
+  const dayStart = new Date(from).getTime();
+  const dayEnd = new Date(to).getTime();
+  const data = (payload.data as Fr24Flight[]).filter((item) => !widen || relevantToDay(item, dayStart, dayEnd));
   return {
     query,
     checkedAt: new Date().toISOString(),
-    ...groupFlights(data, await getAirlineNames(data)),
+    ...groupFlights(data, await getAirlineNames(data), query.kind === 'flight' ? undefined : query.airline),
   };
 }
 
@@ -434,9 +531,12 @@ export function formatFlightStatusResults(results: FlightStatusResults): string 
   const q = results.query;
   const subject = q.kind === 'flight'
     ? 'the flight you asked about'
+    : q.kind === 'abroad'
+      ? (q.direction === 'arrivals' ? `flights from Nigeria to ${iataCity(q.city)}` : `flights from ${iataCity(q.city)} to Nigeria`)
     : q.kind === 'airport'
       ? `flights ${q.direction === 'departures' ? 'leaving' : 'arriving at'} ${iataCity(q.airport)}`
       : `${iataCity(q.origin)} to ${iataCity(q.destination)}`;
+  const airlineNote = q.kind !== 'flight' && q.airline ? ` (only ${q.airline} flights shown)` : '';
   const sections: string[] = [];
   const add = (title: string, lines: string[]): void => {
     if (lines.length > 0) sections.push(`${title}\n${lines.map((line) => `- ${line}`).join('\n')}`);
@@ -446,7 +546,7 @@ export function formatFlightStatusResults(results: FlightStatusResults): string 
   add('Already landed today:', results.landed);
 
   if (sections.length === 0) {
-    return `I can't see any flights for ${subject} on ${q.date} right now. Checked at ${lagosTime(results.checkedAt) ?? 'just now'} (Lagos time).`;
+    return `I can't see any ${q.kind === 'airport' || q.kind === 'abroad' ? subject : `flights for ${subject}`} on ${q.date} right now. Checked at ${lagosTime(results.checkedAt) ?? 'just now'} (Lagos time).`;
   }
-  return `Results for ${subject} on ${q.date} (Lagos time), checked at ${lagosTime(results.checkedAt) ?? 'just now'}:\n\n${sections.join('\n\n')}`;
+  return `Results for ${subject}${airlineNote} on ${q.date} (Lagos time), checked at ${lagosTime(results.checkedAt) ?? 'just now'}:\n\n${sections.join('\n\n')}`;
 }
