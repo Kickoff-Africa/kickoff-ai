@@ -264,7 +264,18 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
     isFlightTopic(latestUser.content)
     ? extractAirportRequest(latestUser.content)
     : undefined;
-  const explicit = Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content))) ||
+  // A short follow-up that only names a route ("What about Abuja to Lagos?") continues the flight
+  // conversation when one of the user's recent messages was a flight question.
+  const wordCount = latestUser.content.trim().split(/\s+/).length;
+  const earlierUserMessages = messages.filter((message) => message.role === 'user').slice(-4, -1);
+  const continuesFlightChat = wordCount <= 8 && (hasRoute || Boolean(latestFlightNumber)) && !groundTransport &&
+    earlierUserMessages.some((message) => {
+      const pair = extractAirportPair(message.content);
+      const travel = /\b(travel\w*|trip|go(?:ing)?|fly(?:ing)?|ticket|book\w*|schedules?)\b/i.test(message.content);
+      return (Boolean(pair.origin && pair.destination) && (travel || isFlightTopic(message.content))) ||
+        (Boolean(extractFlightNumber(message.content)) && isFlightTopic(message.content));
+    });
+  const explicit = continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content))) ||
     (Boolean(latestFlightNumber) && isFlightTopic(latestUser.content));
   const asksGenerally = /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|flight (?:delayed|cancelled)|has .* (?:landed|arrived)|is .*flight .* (?:on time|delayed))\b/i
     .test(latestUser.content);
@@ -277,9 +288,11 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
     .map((message) => message.content)
     .join('\n');
 
-  const flightNumber = extractFlightNumber(userText);
-  const pair = extractAirportPair(userText);
-  const dates = extractDates(userText, now);
+  // The newest message wins; older ones only fill in what it leaves out.
+  const flightNumber = latestFlightNumber ?? extractFlightNumber(userText);
+  const pair = latestPair.origin && latestPair.destination ? latestPair : extractAirportPair(userText);
+  const latestDates = extractDates(latestUser.content, now);
+  const dates = latestDates.length > 0 ? latestDates : extractDates(userText, now);
   const today = localDate(now);
   const date = dates[0] ?? today;
 
