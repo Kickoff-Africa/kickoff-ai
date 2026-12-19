@@ -4,13 +4,16 @@
   "description": "Internal AI chat backend for Kickoff Africa — org-only Claude-powered assistant.",
   "main": "index.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && cp -r src/db/migrations dist/db/",
     "dev": "nodemon --exec tsx src/index.ts",
     "start": "node dist/index.js",
     "migrate": "tsx src/db/migrate.ts",
+    "migrate:prod": "node dist/db/migrate.js",
     "seed": "tsx src/db/seed.ts && tsx src/db/seedKnowledgeBase.ts",
     "seed:users": "tsx src/db/seed.ts",
     "seed:kb": "tsx src/db/seedKnowledgeBase.ts",
+    "seed:prod": "node dist/db/seed.js && node dist/db/seedKnowledgeBase.js",
+    "seed:kb:prod": "node dist/db/seedKnowledgeBase.js",
     "kb:audit": "tsx src/db/auditKnowledgeTriggers.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
