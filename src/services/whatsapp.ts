@@ -3,7 +3,7 @@ import { config } from '../config/env';
 import { query } from '../config/database';
 import { logger } from '../config/logger';
 import { chatStream, getModelForComplexity } from './claude';
-import { queryKnowledgeBase, formatKnowledgeBaseMatches } from './knowledgeBase';
+import { queryKnowledgeBase, formatKnowledgeBaseMatches, buildRetrievalQuery } from './knowledgeBase';
 import { addUsage } from './access';
 import { recordInteraction, whatsappUserKey } from './interactionAnalytics';
 import { SYSTEM_PROMPT, KB_EMPTY_NOTICE, truncateHistory } from '../routes/messages';
@@ -143,7 +143,7 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
 
   // Same grounding as the web chat: knowledge base only, no web search.
   const contextBlocks: string[] = [];
-  const kbMatches = await queryKnowledgeBase(content);
+  const kbMatches = await queryKnowledgeBase(buildRetrievalQuery(history, content));
   if (kbMatches.length > 0) {
     contextBlocks.push(
       `[Knowledge base excerpts for reference, use if relevant]\n${formatKnowledgeBaseMatches(kbMatches)}`,

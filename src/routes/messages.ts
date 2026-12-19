@@ -6,7 +6,7 @@ import { logger } from '../config/logger';
 import { optionalAuthenticate } from '../middleware/authenticate';
 import { checkAccess } from '../middleware/checkAccess';
 import { getModelForComplexity, chatStream, generateConversationTitle, ClaudeUnavailableError } from '../services/claude';
-import { queryKnowledgeBase, formatKnowledgeBaseMatches } from '../services/knowledgeBase';
+import { queryKnowledgeBase, formatKnowledgeBaseMatches, buildRetrievalQuery } from '../services/knowledgeBase';
 import { registerGeneration, unregisterGeneration, cancelGeneration } from '../services/activeGenerations';
 import { processFile, buildMessageContent } from '../services/fileProcessor';
 import { uploadToCloudinary } from '../services/cloudinary';
@@ -599,7 +599,7 @@ ${formatFlightStatusResults(results)}`,
       }
 
       if (flightState.kind === 'not-flight') {
-        const kbMatches = await queryKnowledgeBase(content);
+        const kbMatches = await queryKnowledgeBase(buildRetrievalQuery(historyRows, content));
         if (kbMatches.length > 0) {
           usedKnowledgeBase = true;
           contextBlocks.push(

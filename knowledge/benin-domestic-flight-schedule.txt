@@ -1,41 +1,73 @@
---- Sheet: Sheet1 ---
-A2: FEDERAL AIRPORTS AUTHORITY OF NIGERIA | B2:  | C2:  | D2:  | E2:  | F2:  | G2:  | H2:  | I2: 
-B3:  | C3:  | D3:  | E3:  | F3:  | G3:  | H3:  | I3: 
-B4: OBA AKENZUA II AIRPORT, BENIN | C4:  | D4:  | E4:  | F4:  | G4:  | H4:  | I4: 
-B5: DOMESTIC  FLIGHT SCHEDULE | C5:  | D5:  | E5:  | F5:  | G5:  | H5:  | I5: 
-A6: S/N | B6: DAY | C6: AIRLINES | D6:  | E6:  | F6:  | G6:  | H6:  | I6: 
-A7:  | B7:  | C7: AIRPEACE | D7: ARIK | E7: AERO | F7: UNITED NIGERIA | G7: VALUE JET | H7: GREEN AFRICA | I7: ENUGU AIR
-A8: 1 | B8: MONDAY | C8: DNBE-DNAA -0930HRS | D8:  NIL | E8: NIL | F8: DNBE-DNMM-0900HRS | G8: DNBE-DNMM-1215HRS | H8: NIL | I8: DNBE-DNAA-1215HRS
-A9:  | B9:  | C9: DNBE-DNMM-1300 | D9:  | E9:  | F9: DNBE-DNAA-1220HRS | G9:  | H9:  | I9: 
-A10:  | B10:  | C10: DNBE-DNMM-1615 | D10:  | E10:  | F10: DNBE-DNMM-1540HRS | G10:  | H10:  | I10: 
-A11: 2 | B11: TUESDAY | C11: DNBE-DNAA -0930HRS | D11:  NIL | E11: DNBE-DNAA-0925HRS | F11: DNBE-DNMM-0835HRS | G11: DNBE-DNMM-1215HRS | H11: DNBE-DNAA-0815HRS | I11: DNBE-DNMM-1215HRS
-A12:  | B12:  | C12: DNBE-DNMM-1240HRS | D12:  | E12: DNBE-DNMM-1225HRS | F12: DNBE-DNMM-1145HRS | G12:  | H12: DNBE-DNMM-1230HRS | I12: 
-A13:  | B13:  | C13: DNBE-DNMM-1555 | D13:  | E13:  | F13:  | G13:  | H13:  | I13: 
-A14: 3 | B14: WEDNESDAY | C14: DNBE-DNAA -0930HRS | D14:  NIL | E14: DNBE-DNMM-1155HRS | F14: DNBE-DNAA-0845HRS | G14: DNBE-DNMM-1215HRS | H14: NIL | I14: DNBE-DNMM-1215HRS
-A15:  | B15:  | C15: DNBE-DNMM-1240HRS | D15:  | E15:  | F15: DNBE-DNMM-1215HRS | G15:  | H15:  | I15: 
-A16:  | B16:  | C16: DNBE-DNMM-1550HRS | D16:  | E16:  | F16:  | G16:  | H16:  | I16: 
-A17: 4 | B17: THURSDAY | C17: DNBE-DNAA -0930HRS | D17:  NIL | E17: DNBE-DNAA-1010HRS | F17: DNBE-DNMM-1010HRS | G17: DNBE-DNMM-1240HRS | H17: DNBE-DNAA-0815HRS | I17: DNBE-DNMM-1215HRS
-A18:  | B18:  | C18: DNBE-DNMM-1240HRS | D18:  | E18: DNBE-DNMM-1310HRS | F18: DNBE-DNAA-1320HRS | G18:  | H18: 
-A19:  | B19:  | C19: DNBE-DNMM-1505 | D19:  | E19:  | F19: DNBE-DNMM-1620HRS | G19:  | H19:  | I19: 
-A20: 5 | B20: FRIDAY | C20: DNBE-DNAA -0930HRS | D20:  NIL | E20: NIL | F20: DNBE-DNMM-0900HRS | G20: DNBE-DNMM-1215HRS | H20: DNBE-DNAA-0815HRS | I20: DNBE-DNMM-1215HRS
-A21:  | B21:  | C21: DNBE-DNMM-1240HRS | D21:  | E21:  | F21: DNBE-DNAA-1230HRS | G21:  | H21: DNBE-DNMM-1530HRS | I21: 
-A22:  | B22:  | C22: DNBE-DNMM-1505 | D22:  | E22:  | F22: DNBE-DNMM-1620HRS | G22:  | H22:  | I22: 
-A23: 6 | B23: SATURDAY | C23: DNBE-DNAA -0930HRS | D23:  NIL | E23: DNBE-DNAA-1045HRS | F23: DNBE-DNMM-1010HRS | G23: DNBE-DNMM-1215HRS | H23: DNBE-DNAA-0815HRS | I23: DNBE-DNMM-1215HRS
-A24:  | B24:  | C24: DNBE-DNMM-1240HRS | D24:  | E24: DNBE-DNMM-1245HRS | F24: DNBE-DNAA-1220HRS | G24:  | H24: DNBE-DNMM-1530HRS | I24: 
-A25:  | B25:  | C25: DNBE-DNMM-1505 | D25:  | E25:  | F25: DNBE-DNMM-1620HRS | G25:  | H25:  | I25: 
-A26: 7 | B26: SUNDAY | C26: DNBE-DNAA -0930HRS | D26:  NIL | E26: DNBE-DNMM-1155HRS | F26: DNBE-DNMM-1620HRS | G26: DNBE-DNMM-1320HRS | H26: DNBE-DNAA-0815HRS | I26: DNBE-DNMM-1215HRS
-A27:  | B27:  | C27: DNBE-DNMM-1240HRS | D27:  | E27:  | F27:  | G27:  | H27: DNBE-DNMM-1530HRS | I27: 
-A28:  | B28:  | C28: DNBE-DNMM-1600HRS | D28:  | E28:  | F28:  | G28:  | H28:  | I28: 
-B29:  | C29:  | D29:  | E29:  | F29:  | G29:  | H29:  | I29: 
-B30:  | C30:  | D30:  | E30:  | F30:  | G30:  | H30:  | I30: 
-B31: REMARKS | C31:  | D31:  | E31:  | F31:  | G31:  | H31:  | I31: 
-B32: Airpeace operates DNBE- LOS and DNBE-ABV Everyday | C32:  | D32:  | E32:  | F32:  | G32:  | H32:  | I32: 
-B33: United  operates DNBE- LOS and DNBE-ABV Everyday | C33:  | D33:  | E33:  | F33:  | G33:  | H33:  | I33: 
-B34: Value Jet Operates DNBE-LOS Everyday | C34:  | D34:  | E34:  | F34:  | G34:  | H34:  | I34: 
-B35: Enugu operates DNBE-LOS Everyday | C35:  | D35:  | E35:  | F35:  | G35:  | H35:  | I35: 
-B36: Arik has not been operating in DNBE since 10th, April 2026 | C36:  | D36:  | E36:  | F36:  | G36:  | H36:  | I36: 
-B37:  | C37:  | D37:  | E37:  | F37:  | G37:  | H37:  | I37: 
-B38: Gogonte -Zebulon Laureto  | C38:  | D38:  | E38:  | F38:  | G38:  | H38:  | I38: 
-B39: DGM/HOD Operations | C39:  | D39:  | E39:  | F39:  | G39:  | H39:  | I39: 
-B40:  | C40:  | D40:  | E40:  | F40:  | G40:  | H40:  | I40: 
-B41:  | C41:  | D41:  | E41:  | F41:  | G41:  | H41:  | I41:
+OBA AKENZUA II AIRPORT, BENIN: DOMESTIC FLIGHT SCHEDULE
+
+Federal Airports Authority of Nigeria. Every flight listed leaves Benin. Times are local time (24-hour clock).
+
+Monday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 13:00; Benin to Lagos at 16:15
+- Arik: no flights
+- Aero Contractors: no flights
+- United Nigeria: Benin to Lagos at 09:00; Benin to Abuja at 12:20; Benin to Lagos at 15:40
+- ValueJet: Benin to Lagos at 12:15
+- Green Africa: no flights
+- Enugu Air: Benin to Abuja at 12:15
+
+Tuesday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 12:40; Benin to Lagos at 15:55
+- Arik: no flights
+- Aero Contractors: Benin to Abuja at 09:25; Benin to Lagos at 12:25
+- United Nigeria: Benin to Lagos at 08:35; Benin to Lagos at 11:45
+- ValueJet: Benin to Lagos at 12:15
+- Green Africa: Benin to Abuja at 08:15; Benin to Lagos at 12:30
+- Enugu Air: Benin to Lagos at 12:15
+
+Wednesday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 12:40; Benin to Lagos at 15:50
+- Arik: no flights
+- Aero Contractors: Benin to Lagos at 11:55
+- United Nigeria: Benin to Abuja at 08:45; Benin to Lagos at 12:15
+- ValueJet: Benin to Lagos at 12:15
+- Green Africa: no flights
+- Enugu Air: Benin to Lagos at 12:15
+
+Thursday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 12:40; Benin to Lagos at 15:05
+- Arik: no flights
+- Aero Contractors: Benin to Abuja at 10:10; Benin to Lagos at 13:10
+- United Nigeria: Benin to Lagos at 10:10; Benin to Abuja at 13:20; Benin to Lagos at 16:20
+- ValueJet: Benin to Lagos at 12:40
+- Green Africa: Benin to Abuja at 08:15
+- Enugu Air: Benin to Lagos at 12:15
+
+Friday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 12:40; Benin to Lagos at 15:05
+- Arik: no flights
+- Aero Contractors: no flights
+- United Nigeria: Benin to Lagos at 09:00; Benin to Abuja at 12:30; Benin to Lagos at 16:20
+- ValueJet: Benin to Lagos at 12:15
+- Green Africa: Benin to Abuja at 08:15; Benin to Lagos at 15:30
+- Enugu Air: Benin to Lagos at 12:15
+
+Saturday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 12:40; Benin to Lagos at 15:05
+- Arik: no flights
+- Aero Contractors: Benin to Abuja at 10:45; Benin to Lagos at 12:45
+- United Nigeria: Benin to Lagos at 10:10; Benin to Abuja at 12:20; Benin to Lagos at 16:20
+- ValueJet: Benin to Lagos at 12:15
+- Green Africa: Benin to Abuja at 08:15; Benin to Lagos at 15:30
+- Enugu Air: Benin to Lagos at 12:15
+
+Sunday
+- Air Peace: Benin to Abuja at 09:30; Benin to Lagos at 12:40; Benin to Lagos at 16:00
+- Arik: no flights
+- Aero Contractors: Benin to Lagos at 11:55
+- United Nigeria: Benin to Lagos at 16:20
+- ValueJet: Benin to Lagos at 13:20
+- Green Africa: Benin to Abuja at 08:15; Benin to Lagos at 15:30
+- Enugu Air: Benin to Lagos at 12:15
+
+Remarks
+- Air Peace operates Benin to Lagos and Benin to Abuja Everyday
+- United Nigeria operates Benin to Lagos and Benin to Abuja Everyday
+- ValueJet Operates Benin to Lagos Everyday
+- Enugu Air operates Benin to Lagos Everyday
+- Arik has not been flying from Benin since 10 April 2026

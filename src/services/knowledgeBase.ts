@@ -85,6 +85,20 @@ export async function deleteDocumentChunks(documentId: string, chunkCount: numbe
   });
 }
 
+// A short follow-up like "Mmia" or "Yes, Abuja" means nothing alone, so borrow the user's previous
+// message. Longer messages stand on their own.
+export function buildRetrievalQuery(messages: Array<{ role: string; content: string }>, current: string): string {
+  const words = current.trim().split(/\s+/).filter(Boolean).length;
+  if (words > 4) return current;
+  const previous = [...messages]
+    .reverse()
+    .filter((m) => m.role === "user" && m.content.trim() !== current.trim())
+    .slice(0, 2)
+    .map((m) => m.content.trim())
+    .reverse();
+  return [...previous, current].join(". ");
+}
+
 export type KnowledgeBaseMatch = { text: string; title: string; source: string };
 
 // Chunks pulled from documents a question points at (see knowledgeTriggers.ts).
