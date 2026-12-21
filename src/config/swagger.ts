@@ -25,9 +25,18 @@ const options: swaggerJsdoc.Options = {
     tags: [
       { name: 'Flights', description: 'Flight picture dashboard: arrivals and departures at Lagos, Abuja and Owerri (Flightradar24). Public: no API key or token needed.' },
       { name: 'Analytics', description: 'FAAN Assist dashboard metrics. Public: no API key or token needed.' },
+      { name: 'Partner API', description: 'For partner services. Needs an API key (X-API-Key header) and is rate limited per key.' },
+      { name: 'Partner Account', description: 'Invited partners sign in with an emailed code, then create and revoke their own API keys.' },
+      { name: 'API Keys', description: 'Admin: create, list, update and revoke API keys for the Partner API.' },
     ],
     components: {
       securitySchemes: {
+        apiKeyAuth: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'X-API-Key',
+          description: 'API key issued by an admin via POST /admin/api-keys',
+        },
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
@@ -426,4 +435,34 @@ const options: swaggerJsdoc.Options = {
   apis: ['./src/routes/*.ts'],
 };
 
-export const swaggerSpec = swaggerJsdoc(options);
+const fullSpec = swaggerJsdoc(options) as any;
+
+const PARTNER_PREFIX = '/partner/';
+const isPartnerPath = (path: string): boolean => path.startsWith(PARTNER_PREFIX);
+
+const withPaths = (keep: (path: string) => boolean) =>
+  Object.fromEntries(Object.entries(fullSpec.paths ?? {}).filter(([path]) => keep(path)));
+
+// Main docs (/reference, /docs): everything except the partner endpoints.
+export const swaggerSpec = {
+  ...fullSpec,
+  paths: withPaths((p) => !isPartnerPath(p)),
+  tags: (fullSpec.tags ?? []).filter((t: { name: string }) => !['Partner API', 'Partner Account'].includes(t.name)),
+};
+
+// Partner docs (/partner/docs): only the partner endpoints, with just the API key scheme.
+export const partnerSwaggerSpec = {
+  openapi: fullSpec.openapi,
+  info: {
+    title: 'FAAN Assist Partner API',
+    version: '1.0.0',
+    description:
+      'Flight data for partner services. Every request needs an API key in the `X-API-Key` header (or `Authorization: Bearer <key>`) and is rate limited per key. Each response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` headers; going over the limit returns `429` with `Retry-After`.',
+    contact: fullSpec.info?.contact,
+  },
+  servers: fullSpec.servers,
+  tags: (fullSpec.tags ?? []).filter((t: { name: string }) => ['Partner API', 'Partner Account'].includes(t.name)),
+  paths: withPaths(isPartnerPath),
+  components: { securitySchemes: { apiKeyAuth: fullSpec.components.securitySchemes.apiKeyAuth, bearerAuth: fullSpec.components.securitySchemes.bearerAuth } },
+  security: [{ apiKeyAuth: [] }],
+};

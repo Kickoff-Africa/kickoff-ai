@@ -131,7 +131,7 @@ function buildMagicLinkEmail(magicLink: string, expiryMinutes: number): string {
 </html>`;
 }
 
-function buildOTPEmail(code: string, expiryMinutes: number): string {
+function buildOTPEmail(code: string, expiryMinutes: number, audience = 'Admin'): string {
   const digits = code.split('');
   const digitBoxes = digits.map(d =>
     `<td style="width:44px;height:56px;text-align:center;vertical-align:middle;background-color:#f0f4ff;border:1px solid #dce6ff;border-radius:8px;font-size:28px;font-weight:700;color:${BRAND_BLUE};font-family:monospace;">${d}</td><td style="width:6px;"></td>`
@@ -142,7 +142,7 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your FAAN Assist Admin Code</title>
+  <title>Your FAAN Assist ${audience} Code</title>
 </head>
 <body style="margin:0;padding:0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;padding:40px 16px;">
@@ -189,10 +189,10 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
                     </table>
 
                     <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#0d0d0d;line-height:1.3;">
-                      Admin login code
+                      ${audience} login code
                     </h1>
                     <p style="margin:0 0 28px;font-size:15px;color:#6b7280;line-height:1.6;">
-                      Enter this code in the FAAN Assist admin login screen.
+                      Enter this code to sign in to your FAAN Assist ${audience.toLowerCase()} account.
                     </p>
 
                     <!-- OTP digits -->
@@ -241,12 +241,12 @@ function buildOTPEmail(code: string, expiryMinutes: number): string {
 </html>`;
 }
 
-export async function sendOTPEmail(to: string, code: string): Promise<void> {
+export async function sendOTPEmail(to: string, code: string, audience = 'Admin'): Promise<void> {
   if (process.env.NODE_ENV !== 'production') {
     logger.info({ to, code }, 'Admin OTP generated (dev)');
   }
 
-  const html = buildOTPEmail(code, config.magicLinkExpiryMinutes);
+  const html = buildOTPEmail(code, config.magicLinkExpiryMinutes, audience);
 
   const response = await fetch(`${config.useSendBaseUrl}/v1/emails`, {
     method: 'POST',
@@ -257,7 +257,7 @@ export async function sendOTPEmail(to: string, code: string): Promise<void> {
     body: JSON.stringify({
       from: config.emailFrom,
       to,
-      subject: 'Your FAAN Assist Admin Login Code',
+      subject: `Your FAAN Assist ${audience} Login Code`,
       html,
     }),
   });

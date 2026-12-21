@@ -4,7 +4,7 @@ import cors from 'cors';
 import pinoHttp from 'pino-http';
 import { config } from './config/env';
 import { logger } from './config/logger';
-import { swaggerSpec } from './config/swagger';
+import { swaggerSpec, partnerSwaggerSpec } from './config/swagger';
 import { generateDocsHtml } from './docs/docsUi';
 import { docsClientJs } from './docs/docsClient';
 import { pool, query } from './config/database';
@@ -17,6 +17,10 @@ import { adminRouter } from './routes/admin';
 import { knowledgeBaseRouter } from './routes/knowledgeBase';
 import { analyticsRouter } from './routes/analytics';
 import { flightsRouter } from './routes/flights';
+import { partnerRouter } from './routes/partner';
+import { apiKeysRouter } from './routes/apiKeys';
+import { partnerAccountRouter } from './routes/partnerAccount';
+import { adminPartnersRouter } from './routes/adminPartners';
 import { whatsappRouter } from './routes/whatsapp';
 import { startDailyDigestJob } from './jobs/dailyDigest';
 
@@ -32,13 +36,17 @@ app.set('trust proxy', true);
 
 const corsOptions: cors.CorsOptions = {
   origin: '*',
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
   exposedHeaders: [
     'X-Conversation-Id',
     'X-Access-Tokens-Remaining',
     'X-Access-Tokens-Used',
     'X-Access-Total-Allowed',
     'X-Access-Window-Expires-At',
+    'RateLimit-Limit',
+    'RateLimit-Remaining',
+    'RateLimit-Reset',
+    'Retry-After',
   ],
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   optionsSuccessStatus: 204,
@@ -90,6 +98,26 @@ app.get('/reference', (_req, res) => {
 </html>`);
 });
 
+// Partner API docs: a separate page and spec, listing only /partner/v1.
+app.get('/partner/docs/spec.json', (_req, res) => {
+  res.json(partnerSwaggerSpec);
+});
+app.get('/partner/docs', (_req, res) => {
+  res.setHeader('Content-Type', 'text/html');
+  res.send(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>FAAN Assist Partner API</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script id="api-reference" data-url="/partner/docs/spec.json"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>`);
+});
+
 // Serve docs client JS (separate file avoids template literal escaping issues)
 app.get('/docs/client.js', (_req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
@@ -106,6 +134,10 @@ app.use('/admin', adminRouter);
 app.use('/admin/knowledge-base', knowledgeBaseRouter);
 app.use('/analytics', analyticsRouter);
 app.use('/flights', flightsRouter);
+app.use('/partner/v1', partnerRouter);
+app.use('/admin/api-keys', apiKeysRouter);
+app.use('/admin/partners', adminPartnersRouter);
+app.use('/partner/account', partnerAccountRouter);
 
 async function start(): Promise<void> {
   try {
