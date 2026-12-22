@@ -46,7 +46,16 @@ whatsappRouter.post('/webhook', (req, res) => {
   res.sendStatus(200);
 
   const msg = parseWatiMessage(req.body);
-  if (!msg) return;
+  if (!msg) {
+    // Say why, without logging message text or phone numbers, so a silent bot can be traced.
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    logger.info(
+      { eventType: b.eventType, owner: b.owner, type: b.type, hasWaId: Boolean(b.waId), hasBsuid: Boolean(b.bsuid), hasConversationId: Boolean(b.conversationId) },
+      'WhatsApp webhook received but not answered (not a customer message)',
+    );
+    return;
+  }
+  logger.info({ eventType: (req.body as { eventType?: string }).eventType, isText: msg.isText }, 'WhatsApp message received');
   handleIncomingMessage(msg).catch(async (err) => {
     logger.error({ err: { message: (err as Error).message, stack: (err as Error).stack } }, 'WhatsApp handler failed');
     try {
