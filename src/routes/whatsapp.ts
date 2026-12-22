@@ -16,7 +16,7 @@ export const whatsappRouter = Router();
  *   post:
  *     tags: [WhatsApp]
  *     summary: Incoming WhatsApp messages from WATI
- *     description: "In the WATI dashboard (Connectors, Webhooks) add this URL for the 'Message Received' event, including the secret: /whatsapp/webhook?secret=<WATI_WEBHOOK_SECRET>. The reply is sent separately through WATI's API, so this endpoint answers 200 immediately (WATI retries until it gets a 200)."
+ *     description: "In the WATI dashboard (Connectors, Webhooks) add this URL for the 'Message Received' event (and 'Message Received (BSUID)'), including the secret: /whatsapp/webhook?secret=<WATI_WEBHOOK_SECRET>. The reply is sent separately through WATI's API, so this endpoint answers 200 immediately (WATI retries until it gets a 200)."
  *     security: []
  *     parameters:
  *       - { in: query, name: secret, required: true, schema: { type: string }, description: "Must match WATI_WEBHOOK_SECRET." }
@@ -50,7 +50,7 @@ whatsappRouter.post('/webhook', (req, res) => {
   handleIncomingMessage(msg).catch(async (err) => {
     logger.error({ err: { message: (err as Error).message, stack: (err as Error).stack } }, 'WhatsApp handler failed');
     try {
-      await sendWhatsAppText(msg.from, 'Sorry, something went wrong. Please try again shortly.');
+      await sendWhatsAppText(msg.replyTo, 'Sorry, something went wrong. Please try again shortly.');
     } catch {
       // nothing more we can do
     }

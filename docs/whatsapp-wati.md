@@ -18,7 +18,7 @@ base as the web chat.
 2. In the WATI dashboard go to **Connectors, then Webhooks, then Add Webhook** and set:
    - URL: `https://api-faan.kickoff.africa/whatsapp/webhook?secret=<your WATI_WEBHOOK_SECRET>`
    - Status: **Enabled**
-   - Event: **Message Received** (the one that fires when a customer sends a message). Do not subscribe to events for messages the bot sends itself.
+   - Events: **Message Received** and **Message Received (BSUID)**. Subscribe to both: WATI may send the BSUID version, which can arrive without a phone number, and the bot then replies to the conversation instead. If both arrive for one message, only one reply is sent. Do not subscribe to events for messages the bot sends itself.
 
 3. Use WATI's **Trigger sample callback** to send a test payload, then message the number from a phone.
 

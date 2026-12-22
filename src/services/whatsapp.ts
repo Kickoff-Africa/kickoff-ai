@@ -43,10 +43,10 @@ function splitMessage(text: string): string[] {
   return parts;
 }
 
-/** Sends a WhatsApp text through WATI. `to` is digits only (E.164 without "+"). */
+/** Sends a WhatsApp text through WATI. `to` is a phone number (digits only) or a WATI conversation id. */
 export async function sendWhatsAppText(to: string, text: string): Promise<void> {
   const url = `${config.watiApiHost}/api/ext/v3/conversations/messages/text`;
-  const target = config.watiSandbox ? `sandbox:${to}` : to;
+  const target = config.watiSandbox && /^\d+$/.test(to) ? `sandbox:${to}` : to;
   for (const body of splitMessage(text)) {
     const res = await fetch(url, {
       method: 'POST',
@@ -62,29 +62,44 @@ export async function sendWhatsAppText(to: string, text: string): Promise<void> 
 export interface IncomingWhatsAppMessage {
   /** WhatsApp message id (wamid...), used to ignore redeliveries. */
   id: string;
-  /** Sender as digits only, e.g. 2348012345678. */
+  /** Stable key for this customer: their phone number (digits), or a short hash of their BSUID. */
   from: string;
+  /** Where to send the reply: the phone number, or the WATI conversation id when there is no number. */
+  replyTo: string;
   body: string;
   /** False for anything other than a plain text message (image, voice note, ...). */
   isText: boolean;
 }
 
 /**
- * Reads a WATI "Message Received" webhook. Returns null for anything that is
- * not a message from a customer (our own sent messages, status events, ...).
+ * Reads a WATI "Message Received" webhook (`message`, or `message_bsuid` where
+ * WATI identifies users by BSUID and may leave out the phone number). Returns
+ * null for anything that is not a message from a customer (our own sent
+ * messages, status events, ...).
  */
 export function parseWatiMessage(payload: unknown): IncomingWhatsAppMessage | null {
   const p = (payload ?? {}) as Record<string, unknown>;
-  if (p.eventType !== 'message' || p.owner === true) return null;
-  const id = typeof p.whatsappMessageId === 'string' && p.whatsappMessageId ? p.whatsappMessageId : typeof p.id === 'string' ? p.id : '';
-  const from = typeof p.waId === 'string' ? p.waId.replace(/\D/g, '') : '';
-  if (!id || !from) return null;
-  return {
-    id,
-    from,
-    body: typeof p.text === 'string' ? p.text : '',
-    isText: p.type === 'text',
-  };
+  if ((p.eventType !== 'message' && p.eventType !== 'message_bsuid') || p.owner === true) return null;
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+  const id = str(p.whatsappMessageId) || str(p.id);
+  const phone = str(p.waId).replace(/\D/g, '');
+  const bsuid = str(p.bsuid);
+  const conversationId = str(p.conversationId);
+  if (!id) return null;
+
+  let from: string;
+  let replyTo: string;
+  if (phone) {
+    from = phone;
+    replyTo = phone;
+  } else if (bsuid && conversationId) {
+    // No phone number: key the customer by a hash of their BSUID (fits the 20-character column).
+    from = `b${crypto.createHash('sha256').update(bsuid).digest('hex').slice(0, 18)}`;
+    replyTo = conversationId;
+  } else {
+    return null;
+  }
+  return { id, from, replyTo, body: str(p.text), isText: p.type === 'text' };
 }
 
 // Anyone can message the number, so cap how fast one number can use the model.
@@ -114,14 +129,14 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
 
   if (rateLimited(msg.from)) {
     if (recent.get(msg.from)!.length === RATE_MAX_MESSAGES + 1) {
-      await sendWhatsAppText(msg.from, "You're sending messages very quickly. Please wait a few minutes and try again.");
+      await sendWhatsAppText(msg.replyTo, "You're sending messages very quickly. Please wait a few minutes and try again.");
     }
     return;
   }
 
   const content = msg.body.trim();
   if (!msg.isText || !content) {
-    await sendWhatsAppText(msg.from, 'Sorry, I can only read text messages on WhatsApp for now.');
+    await sendWhatsAppText(msg.replyTo, 'Sorry, I can only read text messages on WhatsApp for now.');
     return;
   }
 
@@ -203,6 +218,6 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
     tokensUsed,
   });
 
-  await sendWhatsAppText(msg.from, answer);
+  await sendWhatsAppText(msg.replyTo, answer);
   logger.info({ conversationId, tokensUsed }, 'WhatsApp message processed');
 }
