@@ -2,6 +2,7 @@ import './polyfills';
 import express from 'express';
 import cors from 'cors';
 import pinoHttp from 'pino-http';
+import { stdSerializers } from 'pino';
 import { config } from './config/env';
 import { logger } from './config/logger';
 import { swaggerSpec, partnerSwaggerSpec } from './config/swagger';
@@ -64,7 +65,23 @@ app.use(
     },
   }),
 );
-app.use(pinoHttp({ logger }));
+app.use(
+  pinoHttp({
+    logger,
+    serializers: {
+      // The WhatsApp webhook URL carries a shared secret (?secret=...); keep it out of the logs.
+      req: (req) => {
+        const serialized = stdSerializers.req(req);
+        if (typeof serialized.url === 'string') {
+          serialized.url = serialized.url.replace(/([?&]secret=)[^&]*/gi, '$1[redacted]');
+        }
+        const q = (serialized as { query?: Record<string, unknown> }).query;
+        if (q && 'secret' in q) (serialized as { query?: Record<string, unknown> }).query = { ...q, secret: '[redacted]' };
+        return serialized;
+      },
+    },
+  }),
+);
 
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });

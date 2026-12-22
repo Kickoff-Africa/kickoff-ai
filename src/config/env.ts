@@ -168,16 +168,13 @@ export const config = {
   claudeComplexModel: optionalEnv("CLAUDE_COMPLEX_MODEL", "claude-opus-5-5"),
   claudeQuickTimeoutMs: parseInt(optionalEnv("CLAUDE_QUICK_TIMEOUT_MS", "30000"), 10),
   claudeChatTimeoutMs: parseInt(optionalEnv("CLAUDE_CHAT_TIMEOUT_MS", "600000"), 10),
-  // WhatsApp via Twilio. All optional so the server still boots without it;
-  // the webhook replies 503 until the account SID, auth token and WhatsApp
-  // sender number are set. webhookUrl must be the exact public URL configured
-  // in the Twilio console, since Twilio's request signature covers it.
-  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID ?? null,
-  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN ?? null,
-  // Optional: send with an API key (SK...) and its secret instead of the Auth Token.
-  // The Auth Token is still needed to verify incoming webhooks.
-  twilioApiKeySid: process.env.TWILIO_API_KEY_SID ?? null,
-  twilioApiKeySecret: process.env.TWILIO_API_KEY_SECRET ?? null,
-  twilioWhatsAppNumber: process.env.TWILIO_WHATSAPP_NUMBER ?? null,
-  twilioWebhookUrl: process.env.TWILIO_WEBHOOK_URL ?? null,
+  // WhatsApp via WATI. All optional so the server still boots without it; the
+  // webhook replies 503 until the API token and webhook secret are set.
+  // apiHost is the host shown for your workspace in WATI (no tenant id, no /api suffix).
+  watiApiHost: (process.env.WATI_API_HOST ?? "https://live-mt-server.wati.io").replace(/\/+$/, ""),
+  watiApiToken: process.env.WATI_API_TOKEN ?? null,
+  // WATI doesn't sign webhooks, so the webhook URL carries this secret as ?secret=...
+  watiWebhookSecret: process.env.WATI_WEBHOOK_SECRET ?? null,
+  // Set to "true" when testing with WATI's sandbox (replies are addressed "sandbox:<number>").
+  watiSandbox: (process.env.WATI_SANDBOX ?? "").toLowerCase() === "true",
 };

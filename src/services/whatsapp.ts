@@ -9,8 +9,8 @@ import { buildGrounding } from './chatGrounding';
 import { getGuestUser } from '../middleware/authenticate';
 import { SYSTEM_PROMPT, KB_EMPTY_NOTICE, truncateHistory } from '../routes/messages';
 
-// Twilio rejects WhatsApp message bodies over 1600 characters.
-const MAX_LENGTH = 1500;
+// WhatsApp allows up to 4096 characters per text message; stay well under it.
+const MAX_LENGTH = 3500;
 
 const WHATSAPP_PROMPT_ADDENDUM = `
 
@@ -18,27 +18,15 @@ CHANNEL
 29. You are replying over WhatsApp. Keep answers short and conversational, ideally under 1000 characters. Use WhatsApp formatting only (*bold*, _italic_, simple "-" lists) — no markdown headings, tables, or links in [text](url) form.`;
 
 export function isWhatsAppConfigured(): boolean {
-  return Boolean(config.twilioAccountSid && config.twilioAuthToken && config.twilioWhatsAppNumber);
+  return Boolean(config.watiApiToken && config.watiWebhookSecret);
 }
 
-/** The public URL Twilio calls; the request signature covers it, so it must match exactly. */
-function webhookUrl(): string {
-  return config.twilioWebhookUrl ?? `${config.appUrl}/whatsapp/webhook`;
-}
-
-/**
- * Verifies X-Twilio-Signature: base64(HMAC-SHA1(authToken, url + each POST
- * parameter name and value, sorted by name)).
- */
-export function verifyTwilioSignature(params: Record<string, unknown>, header: string | undefined): boolean {
-  if (!config.twilioAuthToken || !header) return false;
-  const data = Object.keys(params)
-    .sort()
-    .reduce((acc, key) => acc + key + String(params[key] ?? ''), webhookUrl());
-  const expected = crypto.createHmac('sha1', config.twilioAuthToken).update(data).digest('base64');
-  const a = Buffer.from(expected);
-  const b = Buffer.from(header);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+/** WATI doesn't sign webhooks, so the webhook URL carries a shared secret (?secret=...). */
+export function verifyWebhookSecret(given: unknown): boolean {
+  if (!config.watiWebhookSecret || typeof given !== 'string') return false;
+  const a = crypto.createHash('sha256').update(given).digest();
+  const b = crypto.createHash('sha256').update(config.watiWebhookSecret).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
 function splitMessage(text: string): string[] {
@@ -55,46 +43,47 @@ function splitMessage(text: string): string[] {
   return parts;
 }
 
-const asWhatsApp = (number: string): string => `whatsapp:+${number.replace(/\D/g, '')}`;
-
-/** Sends a WhatsApp text through Twilio. `to` is digits only (E.164 without "+"). */
+/** Sends a WhatsApp text through WATI. `to` is digits only (E.164 without "+"). */
 export async function sendWhatsAppText(to: string, text: string): Promise<void> {
-  const url = `https://api.twilio.com/2010-04-01/Accounts/${config.twilioAccountSid}/Messages.json`;
-  // An API key (SK... + secret) can send; the account SID stays in the URL. Otherwise use SID + Auth Token.
-  const user = config.twilioApiKeySid && config.twilioApiKeySecret ? config.twilioApiKeySid : config.twilioAccountSid;
-  const pass = config.twilioApiKeySid && config.twilioApiKeySecret ? config.twilioApiKeySecret : config.twilioAuthToken;
-  const auth = Buffer.from(`${user}:${pass}`).toString('base64');
+  const url = `${config.watiApiHost}/api/ext/v3/conversations/messages/text`;
+  const target = config.watiSandbox ? `sandbox:${to}` : to;
   for (const body of splitMessage(text)) {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ From: asWhatsApp(config.twilioWhatsAppNumber!), To: asWhatsApp(to), Body: body }),
+      headers: { Authorization: `Bearer ${config.watiApiToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target, text: body }),
     });
     if (!res.ok) {
-      throw new Error(`Twilio send failed: ${res.status} ${await res.text()}`);
+      throw new Error(`WATI send failed: ${res.status} ${await res.text()}`);
     }
   }
 }
 
 export interface IncomingWhatsAppMessage {
-  /** Twilio MessageSid. */
+  /** WhatsApp message id (wamid...), used to ignore redeliveries. */
   id: string;
   /** Sender as digits only, e.g. 2348012345678. */
   from: string;
   body: string;
-  numMedia: number;
+  /** False for anything other than a plain text message (image, voice note, ...). */
+  isText: boolean;
 }
 
-/** Reads a Twilio webhook body ("From" looks like "whatsapp:+2348012345678"). */
-export function parseTwilioMessage(params: Record<string, unknown>): IncomingWhatsAppMessage | null {
-  const id = typeof params.MessageSid === 'string' ? params.MessageSid : '';
-  const from = typeof params.From === 'string' ? params.From.replace(/\D/g, '') : '';
+/**
+ * Reads a WATI "Message Received" webhook. Returns null for anything that is
+ * not a message from a customer (our own sent messages, status events, ...).
+ */
+export function parseWatiMessage(payload: unknown): IncomingWhatsAppMessage | null {
+  const p = (payload ?? {}) as Record<string, unknown>;
+  if (p.eventType !== 'message' || p.owner === true) return null;
+  const id = typeof p.whatsappMessageId === 'string' && p.whatsappMessageId ? p.whatsappMessageId : typeof p.id === 'string' ? p.id : '';
+  const from = typeof p.waId === 'string' ? p.waId.replace(/\D/g, '') : '';
   if (!id || !from) return null;
   return {
     id,
     from,
-    body: typeof params.Body === 'string' ? params.Body : '',
-    numMedia: Number.parseInt(String(params.NumMedia ?? '0'), 10) || 0,
+    body: typeof p.text === 'string' ? p.text : '',
+    isText: p.type === 'text',
   };
 }
 
@@ -116,7 +105,7 @@ function rateLimited(from: string): boolean {
 }
 
 export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promise<void> {
-  // Idempotency: Twilio can redeliver a webhook.
+  // Idempotency: WATI retries a webhook until it gets a 200, so the same message can arrive twice.
   const dedupe = await query(
     `INSERT INTO whatsapp_processed_messages (wa_message_id) VALUES ($1) ON CONFLICT DO NOTHING`,
     [msg.id],
@@ -131,7 +120,7 @@ export async function handleIncomingMessage(msg: IncomingWhatsAppMessage): Promi
   }
 
   const content = msg.body.trim();
-  if (msg.numMedia > 0 || !content) {
+  if (!msg.isText || !content) {
     await sendWhatsAppText(msg.from, 'Sorry, I can only read text messages on WhatsApp for now.');
     return;
   }

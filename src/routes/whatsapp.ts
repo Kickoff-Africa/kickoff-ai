@@ -1,50 +1,51 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 import { logger } from '../config/logger';
 import {
   handleIncomingMessage,
   isWhatsAppConfigured,
-  parseTwilioMessage,
+  parseWatiMessage,
   sendWhatsAppText,
-  verifyTwilioSignature,
+  verifyWebhookSecret,
 } from '../services/whatsapp';
 
 export const whatsappRouter = Router();
-
-const EMPTY_TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 
 /**
  * @openapi
  * /whatsapp/webhook:
  *   post:
  *     tags: [WhatsApp]
- *     summary: Incoming WhatsApp messages from Twilio
- *     description: "Set this URL as the WhatsApp sender's (or sandbox's) 'When a message comes in' webhook in the Twilio console. Requests are verified with the X-Twilio-Signature header. The reply is sent separately through Twilio's API, so this endpoint answers immediately."
+ *     summary: Incoming WhatsApp messages from WATI
+ *     description: "In the WATI dashboard (Connectors, Webhooks) add this URL for the 'Message Received' event, including the secret: /whatsapp/webhook?secret=<WATI_WEBHOOK_SECRET>. The reply is sent separately through WATI's API, so this endpoint answers 200 immediately (WATI retries until it gets a 200)."
  *     security: []
+ *     parameters:
+ *       - { in: query, name: secret, required: true, schema: { type: string }, description: "Must match WATI_WEBHOOK_SECRET." }
  *     requestBody:
  *       content:
- *         application/x-www-form-urlencoded:
+ *         application/json:
  *           schema:
  *             type: object
  *             properties:
- *               MessageSid: { type: string }
- *               From: { type: string, example: "whatsapp:+2348012345678" }
- *               Body: { type: string }
- *               NumMedia: { type: string }
+ *               eventType: { type: string, example: message }
+ *               whatsappMessageId: { type: string }
+ *               waId: { type: string, example: "2348012345678" }
+ *               text: { type: string }
+ *               type: { type: string, example: text }
+ *               owner: { type: boolean }
  *     responses:
  *       200: { description: Accepted }
- *       403: { description: Invalid Twilio signature }
- *       503: { description: Twilio not configured }
+ *       401: { description: Wrong or missing secret }
+ *       503: { description: WATI not configured }
  */
-whatsappRouter.post('/webhook', express.urlencoded({ extended: false }), (req, res) => {
+whatsappRouter.post('/webhook', (req, res) => {
   if (!isWhatsAppConfigured()) return res.sendStatus(503);
-  const params = (req.body ?? {}) as Record<string, unknown>;
-  if (!verifyTwilioSignature(params, req.get('x-twilio-signature'))) return res.sendStatus(403);
+  if (!verifyWebhookSecret(req.query.secret)) return res.sendStatus(401);
 
-  // Acknowledge immediately: Twilio gives up after 15 seconds, and generating
-  // a reply can take longer. The reply goes out through Twilio's REST API.
-  res.status(200).type('text/xml').send(EMPTY_TWIML);
+  // Acknowledge immediately: generating a reply can take many seconds, and
+  // WATI retries (up to 144 times) until it receives a 200.
+  res.sendStatus(200);
 
-  const msg = parseTwilioMessage(params);
+  const msg = parseWatiMessage(req.body);
   if (!msg) return;
   handleIncomingMessage(msg).catch(async (err) => {
     logger.error({ err: { message: (err as Error).message, stack: (err as Error).stack } }, 'WhatsApp handler failed');
