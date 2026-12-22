@@ -91,7 +91,7 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
 const GUEST_EMAIL = 'guest@public.local';
 let guestUser: { id: string; email: string; role: string } | null = null;
 
-async function getGuestUser() {
+export async function getGuestUser() {
   if (guestUser) return guestUser;
   const result = await query(
     `INSERT INTO users (email, role) VALUES ($1, 'user')

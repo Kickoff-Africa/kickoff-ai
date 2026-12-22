@@ -168,12 +168,12 @@ export const config = {
   claudeComplexModel: optionalEnv("CLAUDE_COMPLEX_MODEL", "claude-opus-5-5"),
   claudeQuickTimeoutMs: parseInt(optionalEnv("CLAUDE_QUICK_TIMEOUT_MS", "30000"), 10),
   claudeChatTimeoutMs: parseInt(optionalEnv("CLAUDE_CHAT_TIMEOUT_MS", "600000"), 10),
-  // WhatsApp Cloud API (Meta). All optional so the server still boots without
-  // it; the webhook replies 503 until verify token + access token + phone id
-  // are set. appSecret enables X-Hub-Signature-256 verification.
-  whatsappVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN ?? null,
-  whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? null,
-  whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? null,
-  whatsappAppSecret: process.env.WHATSAPP_APP_SECRET ?? null,
-  whatsappApiVersion: optionalEnv("WHATSAPP_API_VERSION", "v21.0"),
+  // WhatsApp via Twilio. All optional so the server still boots without it;
+  // the webhook replies 503 until the account SID, auth token and WhatsApp
+  // sender number are set. webhookUrl must be the exact public URL configured
+  // in the Twilio console, since Twilio's request signature covers it.
+  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID ?? null,
+  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN ?? null,
+  twilioWhatsAppNumber: process.env.TWILIO_WHATSAPP_NUMBER ?? null,
+  twilioWebhookUrl: process.env.TWILIO_WEBHOOK_URL ?? null,
 };

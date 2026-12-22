@@ -6,17 +6,12 @@ import { logger } from '../config/logger';
 import { optionalAuthenticate } from '../middleware/authenticate';
 import { checkAccess } from '../middleware/checkAccess';
 import { getModelForComplexity, chatStream, generateConversationTitle, ClaudeUnavailableError } from '../services/claude';
-import { queryKnowledgeBase, formatKnowledgeBaseMatches, buildRetrievalQuery } from '../services/knowledgeBase';
 import { registerGeneration, unregisterGeneration, cancelGeneration } from '../services/activeGenerations';
 import { processFile, buildMessageContent } from '../services/fileProcessor';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { addUsage, getRemainingTokens } from '../services/access';
 import { recordInteraction, webUserKey } from '../services/interactionAnalytics';
-import {
-  formatFlightStatusResults,
-  getFlightRequestState,
-  lookupFlightStatus,
-} from '../services/flightStatus';
+import { buildGrounding } from '../services/chatGrounding';
 
 export const messagesRouter = Router({ mergeParams: true });
 
@@ -575,52 +570,10 @@ messagesRouter.post(
       res.flushHeaders();
       streamStarted = true;
 
-      const flightState = getFlightRequestState(historyRows);
-      let directFlightReply: string | null = null;
-      let usedFlightLookup = false;
-      let flightSearchFailed = false;
-
-      if (flightState.kind === 'clarification') {
-        directFlightReply = flightState.response;
-      } else if (flightState.kind === 'ready') {
-        usedFlightLookup = true;
-        try {
-          const results = await lookupFlightStatus(flightState.query);
-          // Nothing tracked right now: also give the model the knowledge base (airline lists, schedules).
-          if (results.upcoming.length + results.airborne.length + results.landed.length === 0) {
-            const fallback = await queryKnowledgeBase(buildRetrievalQuery(historyRows, content));
-            if (fallback.length > 0) {
-              usedKnowledgeBase = true;
-              contextBlocks.push(
-                `[Knowledge base excerpts for reference, use if relevant]\n${formatKnowledgeBaseMatches(fallback)}`,
-              );
-            }
-          }
-          contextBlocks.push(
-            `[Live flight tracking for the user's route and date. Reply in plain, friendly language: say which flights are about to leave, which are in the air, and which already landed, using the airline names, city names and times given. Never show any codes to the user: no airport codes (LOS, ABV), no airline codes (P4) and no flight numbers (like 7163). Describe each flight by airline name, cities and times only. If a flight is listed as not departed yet, tell the user it is one of the next flights out. If the user asked which airlines fly a route, answer with the airline names. Keep it short. Do not mention missing fares, schedules or other limits unless the user asks about them.]
-${formatFlightStatusResults(results)}`,
-          );
-        } catch (err) {
-          logger.error({ err: (err as Error).message, conversationId }, 'Flight status lookup failed');
-          flightSearchFailed = true;
-          directFlightReply =
-            'Live flight data isn’t loading right now. Please try again in a minute.';
-        }
-      }
-
-      if (flightState.kind === 'not-flight') {
-        const kbMatches = await queryKnowledgeBase(buildRetrievalQuery(historyRows, content));
-        if (kbMatches.length > 0) {
-          usedKnowledgeBase = true;
-          contextBlocks.push(
-            `[Knowledge base excerpts for reference, use if relevant]\n${formatKnowledgeBaseMatches(kbMatches)}`,
-          );
-        }
-
-        if (kbMatches.length === 0) {
-          contextBlocks.push(KB_EMPTY_NOTICE);
-        }
-      }
+      const grounding = await buildGrounding(historyRows, content, conversationId, KB_EMPTY_NOTICE);
+      const { directReply: directFlightReply, usedFlightLookup, flightSearchFailed } = grounding;
+      if (grounding.usedKnowledgeBase) usedKnowledgeBase = true;
+      contextBlocks.push(...grounding.contextBlocks);
 
       const truncatedHistory = truncateHistory(historyRows, config.chatHistoryCharBudget);
 
