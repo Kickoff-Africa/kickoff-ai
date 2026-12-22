@@ -174,6 +174,10 @@ export const config = {
   // in the Twilio console, since Twilio's request signature covers it.
   twilioAccountSid: process.env.TWILIO_ACCOUNT_SID ?? null,
   twilioAuthToken: process.env.TWILIO_AUTH_TOKEN ?? null,
+  // Optional: send with an API key (SK...) and its secret instead of the Auth Token.
+  // The Auth Token is still needed to verify incoming webhooks.
+  twilioApiKeySid: process.env.TWILIO_API_KEY_SID ?? null,
+  twilioApiKeySecret: process.env.TWILIO_API_KEY_SECRET ?? null,
   twilioWhatsAppNumber: process.env.TWILIO_WHATSAPP_NUMBER ?? null,
   twilioWebhookUrl: process.env.TWILIO_WEBHOOK_URL ?? null,
 };

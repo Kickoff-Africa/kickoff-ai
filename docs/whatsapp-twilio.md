@@ -11,7 +11,8 @@ base as the web chat.
    | Variable | Value |
    |---|---|
    | `TWILIO_ACCOUNT_SID` | From the Twilio console |
-   | `TWILIO_AUTH_TOKEN` | From the Twilio console |
+   | `TWILIO_AUTH_TOKEN` | From the Twilio console. Always required: Twilio signs incoming webhooks with it, and an API key secret cannot verify them |
+   | `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | Optional. If both are set, outgoing messages are sent with this API key instead of the Auth Token |
    | `TWILIO_WHATSAPP_NUMBER` | The WhatsApp sender, e.g. `+14155238886` (the sandbox number while testing) |
    | `TWILIO_WEBHOOK_URL` | Only if the public webhook URL differs from `APP_URL` + `/whatsapp/webhook` |
 

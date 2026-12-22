@@ -60,7 +60,10 @@ const asWhatsApp = (number: string): string => `whatsapp:+${number.replace(/\D/g
 /** Sends a WhatsApp text through Twilio. `to` is digits only (E.164 without "+"). */
 export async function sendWhatsAppText(to: string, text: string): Promise<void> {
   const url = `https://api.twilio.com/2010-04-01/Accounts/${config.twilioAccountSid}/Messages.json`;
-  const auth = Buffer.from(`${config.twilioAccountSid}:${config.twilioAuthToken}`).toString('base64');
+  // An API key (SK... + secret) can send; the account SID stays in the URL. Otherwise use SID + Auth Token.
+  const user = config.twilioApiKeySid && config.twilioApiKeySecret ? config.twilioApiKeySid : config.twilioAccountSid;
+  const pass = config.twilioApiKeySid && config.twilioApiKeySecret ? config.twilioApiKeySecret : config.twilioAuthToken;
+  const auth = Buffer.from(`${user}:${pass}`).toString('base64');
   for (const body of splitMessage(text)) {
     const res = await fetch(url, {
       method: 'POST',
