@@ -131,6 +131,11 @@ export async function generateConversationTitle(
   }
 }
 
+// The model sometimes garbles the contact address ("fan.gov.ng"). Repair it in the final text.
+export function fixContactDetails(text: string): string {
+  return text.replace(/\bcustomer[\s-]?service@(?!faan\.gov\.ng\b)[\w-]*\.gov\.ng\b/gi, 'customerservice@faan.gov.ng');
+}
+
 export async function chatStream(
   messages: ChatMessage[],
   model: string,
@@ -212,13 +217,13 @@ export async function chatStream(
     }
   } catch (err) {
     if (cancelSignal?.aborted) {
-      return { content: fullContent, tokensUsed: inputTokens + outputTokens, cancelled: true };
+      return { content: fixContactDetails(fullContent), tokensUsed: inputTokens + outputTokens, cancelled: true };
     }
     throw err;
   }
 
   return {
-    content: fullContent,
+    content: fixContactDetails(fullContent),
     tokensUsed: inputTokens + outputTokens,
     cancelled: false,
   };

@@ -283,7 +283,7 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
       const pair = extractAirportPair(message.content);
       return Boolean(pair.origin && pair.destination);
     });
-  const explicit = airlineFollowUp || continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content) || Boolean(extractAirline(latestUser.content)))) ||
+  const explicit = airlineFollowUp || continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content) || Boolean(extractAirline(latestUser.content)) || wordCount <= 8)) ||
     (Boolean(latestFlightNumber) && isFlightTopic(latestUser.content));
   const asksGenerally = /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|flight (?:delayed|cancelled)|has .* (?:landed|arrived)|is .*flight .* (?:on time|delayed))\b/i
     .test(latestUser.content);
