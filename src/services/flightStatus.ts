@@ -207,7 +207,7 @@ const AIRLINE_ALIASES = [
 ];
 function extractAirline(text: string): string | undefined {
   const lower = text.toLowerCase();
-  const alias = AIRLINE_ALIASES.find((name) => new RegExp(`(?<![a-z])${name.replace(/\s+/g, '\\s+')}(?![a-z])`).test(lower));
+  const alias = AIRLINE_ALIASES.find((name) => new RegExp(`(?<![a-z])${name.replace(/\s+/g, '\\s*')}(?![a-z])`).test(lower));
   return alias?.replace('value jet', 'valuejet');
 }
 
@@ -222,7 +222,7 @@ function extractAirportRequest(text: string): { airport: string; direction: 'dep
     text.match(new RegExp(`\\b(?:${re})\\s+(?:the\\s+)?(${CITY_PATTERN})\\b(?:\\s+(?:airport|state))?`, 'i'))?.[1];
   const out = city('leaving|leave|leaves|departing|departs?|taking off from|flying out of|out of|from');
   if (out) return { airport: CITY_CODES[out.toLowerCase()], direction: 'departures', foreign: FOREIGN_CODES.has(CITY_CODES[out.toLowerCase()]) };
-  const into = city('arriving (?:in|at|into)|arrives? (?:in|at)|landing (?:in|at)|coming (?:in|into) (?:to )?|incoming (?:to|into)|into|to|at');
+  const into = city('arriving (?:in|at|into)|arrives? (?:in|at)|land(?:s|ing)? (?:in|at)|coming (?:in|into) (?:to )?|incoming (?:to|into)|into|to|at');
   if (into) return { airport: CITY_CODES[into.toLowerCase()], direction: 'arrivals', foreign: FOREIGN_CODES.has(CITY_CODES[into.toLowerCase()]) };
   return undefined;
 }
@@ -275,7 +275,15 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
       return (Boolean(pair.origin && pair.destination) && (travel || isFlightTopic(message.content))) ||
         (Boolean(extractFlightNumber(message.content)) && isFlightTopic(message.content));
     });
-  const explicit = continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content))) ||
+  // "What about KLM?" after a flight question: same trip, different airline.
+  const airlineFollowUp = wordCount <= 8 && !hasRoute && !latestFlightNumber && !groundTransport &&
+    Boolean(extractAirline(latestUser.content)) &&
+    !/\b(terminals?|baggage|luggage|check[\s-]?in|counters?|offices?|contact|phone|numbers?|lounges?)\b/i.test(latestUser.content) &&
+    earlierUserMessages.some((message) => {
+      const pair = extractAirportPair(message.content);
+      return Boolean(pair.origin && pair.destination);
+    });
+  const explicit = airlineFollowUp || continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content) || Boolean(extractAirline(latestUser.content)))) ||
     (Boolean(latestFlightNumber) && isFlightTopic(latestUser.content));
   const asksGenerally = /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|flight (?:delayed|cancelled)|has .* (?:landed|arrived)|is .*flight .* (?:on time|delayed))\b/i
     .test(latestUser.content);
@@ -289,14 +297,21 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
     .join('\n');
 
   // The newest message wins; older ones only fill in what it leaves out.
-  const flightNumber = latestFlightNumber ?? extractFlightNumber(userText);
+  // A new full route or airline question must not pick up an older flight number from the chat.
+  const flightNumber = latestFlightNumber ?? (hasRoute || airlineFollowUp ? undefined : extractFlightNumber(userText));
   const pair = latestPair.origin && latestPair.destination ? latestPair : extractAirportPair(userText);
   const latestDates = extractDates(latestUser.content, now);
   const dates = latestDates.length > 0 ? latestDates : extractDates(userText, now);
   const today = localDate(now);
   const date = dates[0] ?? today;
 
-  const airportQuery = !flightNumber && !(pair.origin && pair.destination) ? airportRequest : undefined;
+  let airportQuery = !flightNumber && !(pair.origin && pair.destination) ? airportRequest : undefined;
+  if (airlineFollowUp && !airportQuery) {
+    const earlier = extractAirportPair(userText);
+    const nigerian = (code?: string): boolean => Boolean(code) && !FOREIGN_CODES.has(code!);
+    if (nigerian(earlier.destination)) airportQuery = { airport: earlier.destination!, direction: 'arrivals', foreign: false };
+    else if (nigerian(earlier.origin)) airportQuery = { airport: earlier.origin!, direction: 'departures', foreign: false };
+  }
   if (!flightNumber && !(pair.origin && pair.destination) && !airportQuery) {
     return {
       kind: 'clarification',
