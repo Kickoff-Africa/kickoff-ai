@@ -3,6 +3,8 @@ import { config } from '../config/env';
 export const FR24_BASE_URL = 'https://fr24api.flightradar24.com/api';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_FLIGHTS_REPORTED = 8;
+const LATEST_KNOWN_FLIGHTS = 5; // when the asked day has no schedule, only the most recent flights are shown
+const MAX_AIRPORT_FLIGHTS_REPORTED = 30; // a whole airport has many more flights than one route
 
 type ConversationMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -317,7 +319,18 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
       const pair = extractAirportPair(message.content);
       return Boolean(pair.origin && pair.destination);
     });
-  const explicit = airlineFollowUp || continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content) || Boolean(extractAirline(latestUser.content)) || wordCount <= 8)) ||
+  // "What time are these flights leaving?" right after a flight answer: same airport or route, same day.
+  const earlierFlightAsk = [...earlierUserMessages].reverse().find((message) => {
+    const pair = extractAirportPair(message.content);
+    return (Boolean(pair.origin && pair.destination) || Boolean(isFlightTopic(message.content) && extractAirportRequest(message.content))) &&
+      !/\b(bus|buses|road|train|rail|drive|driving|taxi)\b/i.test(message.content);
+  });
+  const detailFollowUp = wordCount <= 10 && !hasRoute && !latestFlightNumber && !airportRequest && !groundTransport &&
+    !airlineFollowUp && Boolean(earlierFlightAsk) &&
+    /\b(flights?|these|those|them|they|leaves?|leaving|departing|landing|arriving)\b/i.test(latestUser.content) &&
+    isFlightTopic(latestUser.content) &&
+    !/\b(airport|terminals?|offices?|open|close|counters?|check[\s-]?in|baggage|luggage)\b/i.test(latestUser.content);
+  const explicit = detailFollowUp || airlineFollowUp || continuesFlightChat || Boolean(airportRequest) || (hasRoute && !groundTransport && (travelIntent || isFlightTopic(latestUser.content) || Boolean(extractAirline(latestUser.content)) || wordCount <= 8)) ||
     (Boolean(latestFlightNumber) && isFlightTopic(latestUser.content));
   const asksGenerally = /\b(flight status|status of (?:my |the )?flight|check (?:my |the )?flight|flight (?:delayed|cancelled)|has .* (?:landed|arrived)|is .*flight .* (?:on time|delayed))\b/i
     .test(latestUser.content);
@@ -340,6 +353,9 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
   const date = dates[0] ?? today;
 
   let airportQuery = !flightNumber && !(pair.origin && pair.destination) ? airportRequest : undefined;
+  if (detailFollowUp && !(pair.origin && pair.destination) && !airportQuery && earlierFlightAsk) {
+    airportQuery = extractAirportRequest(earlierFlightAsk.content);
+  }
   if (airlineFollowUp && !airportQuery) {
     const earlier = extractAirportPair(userText);
     const nigerian = (code?: string): boolean => Boolean(code) && !FOREIGN_CODES.has(code!);
@@ -530,18 +546,21 @@ function groupFlights(
   data: Fr24Flight[],
   names: Map<string, string>,
   airline?: string,
+  limit = MAX_FLIGHTS_REPORTED,
+  latestOnly?: number,
 ): Pick<FlightStatusResults, 'upcoming' | 'airborne' | 'landed'> {
-  const parsed = data
+  let parsed = data
     .map((item) => parseFlight(item, names))
     .filter((flight): flight is ParsedFlight => Boolean(flight))
     .filter((flight) => !airline || flight.airline?.toLowerCase().includes(airline))
     .sort((x, y) => x.sortKey.localeCompare(y.sortKey));
+  if (latestOnly) parsed = parsed.slice(-latestOnly);
   const pick = (state: FlightState): string[] =>
     parsed.filter((flight) => flight.state === state).map((flight) => flight.line);
   return {
-    upcoming: pick('upcoming').slice(0, MAX_FLIGHTS_REPORTED),
-    airborne: pick('airborne').slice(0, MAX_FLIGHTS_REPORTED),
-    landed: pick('landed').slice(-MAX_FLIGHTS_REPORTED),
+    upcoming: pick('upcoming').slice(0, limit),
+    airborne: pick('airborne').slice(0, limit),
+    landed: pick('landed').slice(-limit),
   };
 }
 
@@ -592,7 +611,9 @@ export async function lookupFlightStatus(query: FlightStatusQuery): Promise<Flig
   return {
     query,
     checkedAt: new Date().toISOString(),
-    ...groupFlights(data, await getAirlineNames(data), query.kind === 'flight' ? undefined : query.airline),
+    ...groupFlights(data, await getAirlineNames(data), query.kind === 'flight' ? undefined : query.airline,
+      query.kind === 'airport' || query.kind === 'abroad' ? MAX_AIRPORT_FLIGHTS_REPORTED : MAX_FLIGHTS_REPORTED,
+      query.asked ? LATEST_KNOWN_FLIGHTS : undefined),
   };
 }
 
