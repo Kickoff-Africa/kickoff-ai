@@ -6,11 +6,20 @@ const MAX_FLIGHTS_REPORTED = 8;
 
 type ConversationMessage = { role: 'user' | 'assistant'; content: string };
 
-export type FlightStatusQuery =
+// `asked` is set when the user asked about a day we have no data for (a future day): `date` is then the
+// latest day we can show, used as a guide.
+export type FlightStatusQuery = (
   | { kind: 'flight'; flightNumber: string; date: string }
   | { kind: 'route'; origin: string; destination: string; date: string; airline?: string }
   | { kind: 'airport'; airport: string; direction: 'departures' | 'arrivals'; date: string; airline?: string }
-  | { kind: 'abroad'; city: string; direction: 'departures' | 'arrivals'; date: string; airline?: string };
+  | { kind: 'abroad'; city: string; direction: 'departures' | 'arrivals'; date: string; airline?: string }
+) & {
+  asked?: string;
+  /** Several days of history, oldest first (the last one is `date`). */
+  days?: string[];
+  /** The user asked for more days than we look up. */
+  historyCapped?: boolean;
+};
 
 export type FlightStatusResults = {
   query: FlightStatusQuery;
@@ -88,14 +97,35 @@ function extractDates(text: string, now: Date): string[] {
     if (month) addDate(year, month, Number(match[1]));
   }
 
-  const relativeDate = text.match(/\b(today|tomorrow)\b/i)?.[1]?.toLowerCase();
+  const relativeDate = text.match(/\b(today|tonight|tomorrow|yesterday)\b/i)?.[1]?.toLowerCase();
   if (relativeDate) {
     const date = new Date(`${localDate(now)}T00:00:00.000Z`);
     if (relativeDate === 'tomorrow') date.setUTCDate(date.getUTCDate() + 1);
+    if (relativeDate === 'yesterday') date.setUTCDate(date.getUTCDate() - 1);
     addDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
   }
 
   return dates.sort();
+}
+
+export const MAX_HISTORY_DAYS = 7;
+
+// "last week", "past 3 days", "flight history": a run of days ending today, oldest first.
+function extractHistoryDays(text: string, now: Date): { days: string[]; capped: boolean } | undefined {
+  const words: Record<string, number> = { couple: 2, few: 3, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+  let count: number | undefined;
+  const numbered = text.match(/\b(?:last|past|previous)\s+(\d{1,2}|couple(?: of)?|few|two|three|four|five|six|seven)\s+days\b/i);
+  if (numbered) count = Number(numbered[1]) || words[numbered[1].toLowerCase().split(' ')[0]];
+  else if (/\b(?:last|past|previous)\s+(?:week|7\s+days)\b/i.test(text)) count = 7;
+  else if (/\bthis\s+week\b/i.test(text)) {
+    const day = new Date(`${localDate(now)}T00:00:00.000Z`).getUTCDay(); // 0 = Sunday
+    count = day === 0 ? 7 : day;
+  } else if (/\b(?:flight\s+)?history\b|\bhistorical\b|\brecent\s+(?:flights?|days)\b/i.test(text)) count = MAX_HISTORY_DAYS;
+  if (!count || count < 2) return undefined;
+  const capped = count > MAX_HISTORY_DAYS;
+  const total = Math.min(count, MAX_HISTORY_DAYS);
+  const today = localDate(now);
+  return { days: Array.from({ length: total }, (_, i) => addDaysToDate(today, i - (total - 1))), capped };
 }
 
 const CITY_CODES: Record<string, string> = {
@@ -229,12 +259,16 @@ function extractAirportRequest(text: string): { airport: string; direction: 'dep
 
 // IATA designator (2 chars, at least one letter) + 1-4 digit number, e.g. "P4 7120", "QI301".
 function extractFlightNumber(text: string): string | undefined {
-  const match = text.match(/\b([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?(\d{2,4})\b/i);
-  return match ? `${match[1]}${match[2]}`.toUpperCase() : undefined;
+  // Everyday words ("on 20 December", "at 10") are not airline designators.
+  const notDesignators = new Set(['ON', 'IN', 'AT', 'TO', 'BY', 'OF', 'IS', 'IT', 'AS', 'OR', 'AN', 'IF', 'NO', 'SO', 'UP', 'MY', 'ME', 'WE', 'DO', 'GO', 'BE', 'HE']);
+  for (const match of text.matchAll(/\b([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?(\d{2,4})\b/gi)) {
+    if (!notDesignators.has(match[1].toUpperCase())) return `${match[1]}${match[2]}`.toUpperCase();
+  }
+  return undefined;
 }
 
 function isFlightTopic(content: string): boolean {
-  return /\b(flights?|fly(?:ing)?|landed|lands?|landing|arriv\w*|depart\w*|delay\w*|cancel\w*|boarding|airlines?|status|on time|late|what time)\b/i.test(content);
+  return /\b(flights?|fly(?:ing)?|flown|flew|landed|lands?|landing|arriv\w*|depart\w*|delay\w*|cancel\w*|boarding|airlines?|status|on time|late|what time)\b/i.test(content);
 }
 
 function isPendingFlightConversation(messages: ConversationMessage[]): boolean {
@@ -320,22 +354,29 @@ export function getFlightRequestState(messages: ConversationMessage[], now = new
         '(for example, Lagos to Abuja), or send the flight number if you have it.',
     };
   }
-  // Live tracking only knows flights that have happened or are happening now. For future days
-  // (or dates too far back) hand the question to the knowledge base, which holds route schedules.
+  // Live tracking only knows flights that have happened or are happening now. Dates too far back go
+  // to the knowledge base. For a future day, show the latest known flights (today's) as a guide.
   const oldest = new Date(`${today}T00:00:00.000Z`);
   oldest.setUTCDate(oldest.getUTCDate() - 14);
-  if (date > today || new Date(`${date}T00:00:00.000Z`) < oldest) return { kind: 'not-flight' };
+  if (new Date(`${date}T00:00:00.000Z`) < oldest) return { kind: 'not-flight' };
+  const lookupDate = date > today ? today : date;
+  const asked = date > today ? date : undefined;
 
   const airline = extractAirline(latestUser.content);
+  const history = latestDates.length === 0 ? extractHistoryDays(latestUser.content, now) : undefined;
+  const withHistory = <T extends { kind: 'ready'; query: FlightStatusQuery }>(result: T): T =>
+    history
+      ? { ...result, query: { ...result.query, days: history.days, date: history.days[history.days.length - 1], asked: undefined, historyCapped: history.capped } }
+      : result;
   if (airportQuery) {
     const { foreign, airport, direction } = airportQuery;
-    return foreign
-      ? { kind: 'ready', query: { kind: 'abroad', city: airport, direction, date, airline } }
-      : { kind: 'ready', query: { kind: 'airport', airport, direction, date, airline } };
+    return withHistory(foreign
+      ? { kind: 'ready', query: { kind: 'abroad', city: airport, direction, date: lookupDate, airline, asked } }
+      : { kind: 'ready', query: { kind: 'airport', airport, direction, date: lookupDate, airline, asked } });
   }
-  return flightNumber
-    ? { kind: 'ready', query: { kind: 'flight', flightNumber, date } }
-    : { kind: 'ready', query: { kind: 'route', origin: pair.origin!, destination: pair.destination!, date, airline } };
+  return withHistory(flightNumber
+    ? { kind: 'ready', query: { kind: 'flight', flightNumber, date: lookupDate, asked } }
+    : { kind: 'ready', query: { kind: 'route', origin: pair.origin!, destination: pair.destination!, date: lookupDate, airline, asked } });
 }
 
 // A Lagos calendar day (UTC+1, no DST) expressed as a UTC range for the API.
@@ -571,10 +612,14 @@ export function formatFlightStatusResults(results: FlightStatusResults): string 
   };
   add('Not departed yet (next ones out, earliest first):', results.upcoming);
   add('In the air now:', results.airborne);
-  add('Already landed today:', results.landed);
+  add(q.date === localDate(new Date()) ? 'Already landed today:' : `Landed on ${q.date}:`, results.landed);
 
   if (sections.length === 0) {
+    if (q.asked) return `NO SCHEDULE for ${q.asked}, and no flights tracked for ${subject} on ${q.date} either.`;
     return `I can't see any ${q.kind === 'airport' || q.kind === 'abroad' ? subject : `flights for ${subject}`} on ${q.date} right now. Checked at ${lagosTime(results.checkedAt) ?? 'just now'} (Lagos time).`;
+  }
+  if (q.asked) {
+    return `NO SCHEDULE for ${q.asked}. Latest known flights for ${subject}${airlineNote}, from ${q.date} (Lagos time), checked at ${lagosTime(results.checkedAt) ?? 'just now'}, to use only as a guide:\n\n${sections.join('\n\n')}`;
   }
   return `Results for ${subject}${airlineNote} on ${q.date} (Lagos time), checked at ${lagosTime(results.checkedAt) ?? 'just now'}:\n\n${sections.join('\n\n')}`;
 }

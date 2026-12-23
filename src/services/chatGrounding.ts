@@ -1,6 +1,6 @@
 import { logger } from '../config/logger';
 import { queryKnowledgeBase, formatKnowledgeBaseMatches, buildRetrievalQuery } from './knowledgeBase';
-import { formatFlightStatusResults, getFlightRequestState, lookupFlightStatus } from './flightStatus';
+import { addDaysToDate, formatFlightStatusResults, getFlightRequestState, lookupFlightStatus } from './flightStatus';
 
 export type Grounding = {
   /** Context to append to the user's latest message, in order. */
@@ -36,7 +36,29 @@ export async function buildGrounding(
   } else if (flightState.kind === 'ready') {
     out.usedFlightLookup = true;
     try {
-      const results = await lookupFlightStatus(flightState.query);
+      const { days, historyCapped, ...single } = flightState.query;
+      if (days) {
+        // Several days of history: one lookup per day, summarised together.
+        const perDay = await Promise.all(days.map((day) => lookupFlightStatus({ ...single, date: day })));
+        const total = perDay.reduce((n, r) => n + r.upcoming.length + r.airborne.length + r.landed.length, 0);
+        if (total === 0) {
+          const fallback = await queryKnowledgeBase(buildRetrievalQuery(historyRows, content));
+          if (fallback.length > 0) {
+            out.usedKnowledgeBase = true;
+            out.contextBlocks.push(kbBlock(fallback));
+          }
+        }
+        out.contextBlocks.push(
+          `[Flight history for the user's question, one section per day, oldest first (Lagos time). Summarise it in plain, friendly language: which airlines flew it, on which days, and typical departure times, noting days with nothing tracked. Never show codes: no airport codes, airline codes or flight numbers. This is tracking history only. It has no scheduled times, delays or cancellations, so do not say any flight was late, on time or cancelled.${historyCapped ? ` Tell the user you can only look back ${days.length} days at a time.` : ''} Keep it short.]
+${perDay.map((r) => formatFlightStatusResults(r)).join('\n\n')}`,
+        );
+        return out;
+      }
+      let results = await lookupFlightStatus(flightState.query);
+      // A future day has no schedule: if today shows nothing either, the latest known day is yesterday.
+      if (flightState.query.asked && results.upcoming.length + results.airborne.length + results.landed.length === 0) {
+        results = await lookupFlightStatus({ ...flightState.query, date: addDaysToDate(flightState.query.date, -1) });
+      }
       // Nothing tracked right now: also give the model the knowledge base (airline lists, schedules).
       if (results.upcoming.length + results.airborne.length + results.landed.length === 0) {
         const fallback = await queryKnowledgeBase(buildRetrievalQuery(historyRows, content));
@@ -46,7 +68,7 @@ export async function buildGrounding(
         }
       }
       out.contextBlocks.push(
-        `[Live flight tracking for the user's route and date. Reply in plain, friendly language: say which flights are about to leave, which are in the air, and which already landed, using the airline names, city names and times given. Never show any codes to the user: no airport codes (LOS, ABV), no airline codes (P4) and no flight numbers (like 7163). Describe each flight by airline name, cities and times only. If a flight is listed as not departed yet, tell the user it is one of the next flights out. If the user asked which airlines fly a route, answer with the airline names. Keep it short. Do not mention missing fares, schedules or other limits unless the user asks about them.]
+        `[Live flight tracking for the user's route and date. Reply in plain, friendly language: say which flights are about to leave, which are in the air, and which already landed, using the airline names, city names and times given. Never show any codes to the user: no airport codes (LOS, ABV), no airline codes (P4) and no flight numbers (like 7163). Describe each flight by airline name, cities and times only. If a flight is listed as not departed yet, tell the user it is one of the next flights out. If the user asked which airlines fly a route, answer with the airline names. Keep it short. Do not mention missing fares, schedules or other limits unless the user asks about them. If the data says NO SCHEDULE for a day, start by saying plainly that you do not have that day's schedule, then give the latest known flights as a guide (say which day they are from, in words like 'today' or 'yesterday'), say times can differ and should be confirmed, and do not present them as that day's flights. If the data is for a past day, speak in the past tense and name that day.]
 ${formatFlightStatusResults(results)}`,
       );
     } catch (err) {
